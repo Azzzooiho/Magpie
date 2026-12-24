@@ -36,6 +36,8 @@ if has_systemd; then
   wait_until_alive || go_back
 fi
 
+link_commands
+
 # Keep this version and the previous one.
 for folder in "${HOME_DIR:?}"/releases/*/; do
   folder="${folder%/}"

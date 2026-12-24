@@ -20,13 +20,44 @@ if [ ! -e "$DATA_DIR/.env" ]; then
   install -o "$APP" -g "$APP" -m 600 "$from" "$DATA_DIR/.env"
 fi
 
+# Always write the port down, so a later change of the default never moves this server.
+if ! grep -q '^MAGPIE_PORT=[0-9]' "$DATA_DIR/.env"; then
+  PORT="$(python3 - "${MAGPIE_PORT:-$DEFAULT_PORT}" <<'PY'
+import socket, sys
+first = int(sys.argv[1])
+for port in range(first, first + 50):
+    with socket.socket() as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind(("0.0.0.0", port))
+        except OSError:
+            continue
+        print(port)
+        break
+PY
+)"
+  [ -n "$PORT" ] || stop_with "no free port was found. Choose one with MAGPIE_PORT=1234 before the command."
+  printf '\nMAGPIE_PORT=%s\n' "$PORT" >> "$DATA_DIR/.env"
+fi
+
+if grep -q '^STEAM_API_KEY=[[:space:]]*$' "$DATA_DIR/.env" && can_ask; then
+  say ""
+  say "Magpie needs a free Steam key. Get one at https://steamcommunity.com/dev/apikey"
+  ask KEY "Paste it here, or press Enter to do it later: "
+  KEY="$(printf '%s' "$KEY" | tr -d '[:space:]')"
+  if [[ "$KEY" =~ ^[0-9A-Fa-f]{32}$ ]]; then
+    sed -i "s/^STEAM_API_KEY=.*/STEAM_API_KEY=$KEY/" "$DATA_DIR/.env"
+    say "Key saved."
+  elif [ -n "$KEY" ]; then
+    say "That doesn't look like a Steam key (32 letters and digits), so it wasn't saved."
+  fi
+fi
+
 say "Installing the app…"
 build_release "$SOURCE"
 ln -sfn "$RELEASE" "$HOME_DIR/current"
 printf '%s\n' "$SOURCE" > "$HOME_DIR/source"
-for command in update backup restore stats; do
-  ln -sfn "$HOME_DIR/current/scripts/$command.sh" "/usr/local/bin/$APP-$command"
-done
+link_commands
 as_app migrate
 
 if has_systemd; then

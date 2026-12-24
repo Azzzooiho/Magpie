@@ -33,3 +33,5 @@
 | 2026-12-24 | "Not for me" on a tag puts such games below strangers; "I love this" counts like a loved game | What you say always beats what was worked out. |
 | 2026-12-24 | Webhook and ntfy addresses live in .env like other keys | Whoever has them can post or read. They are never shown in the browser. |
 | 2026-12-24 | A separate "magpie" development environment | Keeps its allowed sites off the owner's Default one. |
+| 2026-12-24 | Default port 6247 (MAGP on a phone keypad); installs from before 0.3.1 keep 8420 | Moving a running server would break bookmarks and alert links, and make the older updater undo itself. |
+| 2026-12-24 | Uninstalling keeps data unless you type DELETE | A mistake shouldn't cost your history. |

@@ -20,41 +20,27 @@ Magpie never buys anything. It only links to the store. Prices are for the Unite
 
 ## Install on Debian 12 or later
 
-You need a free [Steam Web API key](https://steamcommunity.com/dev/apikey). In your Steam privacy settings,
-"My profile" and "Game details" must be Public.
+```bash
+curl -fsSL https://raw.githubusercontent.com/Azzzooiho/Magpie/HEAD/scripts/get.sh | sudo bash
+```
 
-Run these one at a time as root. If you aren't root, run `sudo -i` first.
+If your server says `curl: command not found`, run `sudo apt-get install -y curl` first.
 
-**1. Download it**
+It asks for a free [Steam Web API key](https://steamcommunity.com/dev/apikey), then shows the address to open,
+usually `http://YOUR-SERVER:6247`. If that port is taken, it picks the next free one.
+
+Create your account there and add your Steam profile in Settings. On Steam, "My profile" and "Game details"
+must be Public in your privacy settings.
+
+To change the key or the port later, edit `/var/lib/magpie/.env` and restart:
 
 ```bash
-apt-get update && apt-get install -y git
+sudo nano /var/lib/magpie/.env
 ```
 
 ```bash
-git clone https://github.com/Azzzooiho/Magpie.git /root/Magpie
+sudo systemctl restart magpie
 ```
-
-Keep this folder. Updates use it.
-
-**2. Install it**
-
-```bash
-/root/Magpie/scripts/install.sh
-```
-
-**3. Add your Steam key** right after `STEAM_API_KEY=`, then save with Ctrl+O, Enter, and leave with Ctrl+X
-
-```bash
-nano /var/lib/magpie/.env
-```
-
-```bash
-systemctl restart magpie
-```
-
-**4. Open it** at the address the installer showed, usually `http://YOUR-SERVER:8420`. Create your account,
-then add your Steam profile in Settings.
 
 ## Get alerts on your phone or in Discord
 
@@ -76,6 +62,10 @@ press "Send a test". The first alerts can cover sales that are already running.
 | Back up | `sudo magpie-backup` |
 | Restore | `sudo magpie-restore FILE` |
 | See memory and disk use | `sudo magpie-stats` |
+| Uninstall | `sudo magpie-uninstall` |
+
+Uninstalling asks before it does anything, and keeps your data unless you type DELETE.
+Running the install command again also updates Magpie.
 
 Backups are saved in `/var/lib/magpie/backups`. They hold your data but not your keys.
 Copy them to another machine now and then.

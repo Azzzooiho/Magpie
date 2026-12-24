@@ -112,3 +112,26 @@ def test_restore_refuses_rubbish_and_keeps_current_data(tmp_path):
         with pytest.raises(ValueError):
             db.restore(tmp_path / bad, path, tmp_path / "b")
     assert db.connect(path).execute("SELECT name FROM users").fetchone()[0] == "me"
+
+
+def test_older_installs_keep_their_port(tmp_path, monkeypatch):
+    from magpie.__main__ import main
+    env = tmp_path / ".env"
+    env.write_text("STEAM_API_KEY=x")
+    monkeypatch.setenv("MAGPIE_ENV_FILE", str(env))
+    monkeypatch.setenv("MAGPIE_DATA_DIR", str(tmp_path))
+    monkeypatch.delenv("MAGPIE_PORT", raising=False)
+    monkeypatch.setattr("sys.argv", ["magpie", "migrate"])
+    assert load_config().port == 6247
+    main()  # a brand-new database: nothing to preserve
+    assert load_config().port == 6247
+    main()
+    main()
+    assert load_config().port == 8420 and env.read_text().count("MAGPIE_PORT") == 1
+
+
+def test_scripts_and_app_agree_on_the_port():
+    from pathlib import Path
+    from magpie.config import DEFAULT_PORT
+    common = (Path(__file__).parent.parent / "scripts/common.sh").read_text()
+    assert f"DEFAULT_PORT={DEFAULT_PORT} " in common

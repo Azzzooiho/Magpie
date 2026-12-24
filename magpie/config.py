@@ -7,7 +7,9 @@ from pathlib import Path
 
 # The only place the product name is written. Change it here.
 PRODUCT_NAME = "Magpie"
-VERSION = "0.3.0"
+VERSION = "0.3.1"
+DEFAULT_PORT = 6247  # also in scripts/common.sh
+OLD_PORT = 8420      # the default before 0.3.1
 USER_AGENT = f"{PRODUCT_NAME}/{VERSION} (self-hosted game price watcher)"
 
 
@@ -27,6 +29,16 @@ def read_env_file(path: Path) -> dict[str, str]:
     return values
 
 
+def keep_old_port() -> bool:
+    """An install from before the default changed stays where its owner expects it."""
+    path = Path(os.environ.get("MAGPIE_ENV_FILE", ".env"))
+    if "MAGPIE_PORT" in os.environ or not path.is_file() or read_env_file(path).get("MAGPIE_PORT"):
+        return False
+    with path.open("a", encoding="utf-8") as file:
+        file.write(f"\nMAGPIE_PORT={OLD_PORT}\n")
+    return True
+
+
 @dataclass(frozen=True)
 class Config:
     data_dir: Path
@@ -35,7 +47,7 @@ class Config:
     ntfy_url: str = field(default="", repr=False)
     ntfy_token: str = field(default="", repr=False)
     host: str = "0.0.0.0"
-    port: int = 8420
+    port: int = DEFAULT_PORT
     allow_public: bool = False
     secure_cookie: bool = False
     run_worker: bool = True
@@ -68,7 +80,7 @@ def load_config() -> Config:
         ntfy_url=values.get("NTFY_URL", "").strip(),
         ntfy_token=values.get("NTFY_TOKEN", "").strip(),
         host=values.get("MAGPIE_HOST") or "0.0.0.0",
-        port=int(values.get("MAGPIE_PORT") or 8420),
+        port=int(values.get("MAGPIE_PORT") or DEFAULT_PORT),
         allow_public=flag("MAGPIE_ALLOW_PUBLIC"),
         secure_cookie=flag("MAGPIE_SECURE_COOKIE"),
     )

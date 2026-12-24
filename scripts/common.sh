@@ -3,6 +3,8 @@ APP=magpie
 HOME_DIR=/opt/$APP          # program files, owned by root
 DATA_DIR=/var/lib/$APP      # your data and .env, readable only by the app
 SERVICE=$APP.service
+DEFAULT_PORT=6247            # also in magpie/config.py
+COMMANDS="update backup restore stats uninstall"
 
 say() { printf '%s\n' "$*"; }
 stop_with() { printf 'Stopped: %s\n' "$*" >&2; exit 1; }
@@ -13,7 +15,18 @@ as_app() {
   runuser -u "$APP" -- env MAGPIE_ENV_FILE="$DATA_DIR/.env" MAGPIE_DATA_DIR="$DATA_DIR" \
     "$HOME_DIR/current/venv/bin/python" -P -m magpie "$@"
 }
-port() { sed -n 's/^MAGPIE_PORT=\([0-9][0-9]*\).*/\1/p' "$DATA_DIR/.env" 2>/dev/null | tail -1 | grep . || echo 8420; }
+port() { sed -n 's/^MAGPIE_PORT=\([0-9][0-9]*\).*/\1/p' "$DATA_DIR/.env" 2>/dev/null | tail -1 | grep . || echo "$DEFAULT_PORT"; }
+
+# Questions go to the keyboard, even when the script itself arrives through "curl | bash".
+can_ask() { { : </dev/tty; } 2>/dev/null; }
+ask() { printf '%s' "$2" >/dev/tty; IFS= read -r "$1" </dev/tty || true; }
+
+link_commands() {
+  local command
+  for command in $COMMANDS; do
+    ln -sfn "$HOME_DIR/current/scripts/$command.sh" "/usr/local/bin/$APP-$command"
+  done
+}
 
 # Put one version of the program in its own folder, so the old one stays until the new one works.
 build_release() { # build_release SOURCE_FOLDER -> sets RELEASE

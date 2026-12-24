@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from magpie import db
-from magpie.config import PRODUCT_NAME, VERSION, load_config
+from magpie.config import PRODUCT_NAME, VERSION, keep_old_port, load_config
 
 
 def main() -> int:
@@ -52,6 +52,9 @@ def main() -> int:
     conn = db.connect(config.db_path)
     try:
         if args.command == "migrate":
+            # The installer always writes a port, so an existing database without one is an older install.
+            if conn.execute("PRAGMA user_version").fetchone()[0]:
+                keep_old_port()
             print(f"Applied {db.migrate(conn, config.backup_dir)} database change(s).")
         elif args.command == "backup":
             print(db.backup(conn, args.folder or config.backup_dir))
