@@ -1,7 +1,8 @@
 # Data sources: what we checked
 
 Checked 2026-12-24 against live docs and live calls (test country: FR).
-"Works" means a real call returned the expected data. Nothing here used a personal key yet.
+"Works" means a real call returned the expected data. Steam calls marked "Yes" were tested with a
+real key sent in a header; ITAD calls have not been tested with a key.
 
 ## IsThereAnyDeal (ITAD), API 2.11.0
 
@@ -33,13 +34,17 @@ Docs: https://partner.steamgames.com/doc/webapi_overview
 
 | Need | Endpoint | Key? | Result |
 |---|---|---|---|
-| Library and playtime | `IPlayerService/GetOwnedGames` | Yes | 401 without key |
-| Recently played | `IPlayerService/GetRecentlyPlayedGames` | Yes | Not tested |
+| Library and playtime | `IPlayerService/GetOwnedGames` | Yes | Key accepted; test account came back empty, so real data is still unproven |
+| Recently played | `IPlayerService/GetRecentlyPlayedGames` | Yes | Key accepted; same empty result |
+| Profile visibility | `ISteamUser/GetPlayerSummaries` | Yes | Works |
+| Custom profile name to Steam ID | `ISteamUser/ResolveVanityURL` | Yes | Works |
 | Wishlist | `IWishlistService/GetWishlist` | No | Answers, but was empty for the test account |
 | Reviews | `IUserReviewsService/GetAppReviews` | No | Works |
-| All store apps | `IStoreService/GetAppList` | Yes | 403 without key |
+| All store apps | `IStoreService/GetAppList` | Yes | Works |
 
 - The key can go in the `x-webapi-key` header.
+- Seen live: an account whose profile is public (`communityvisibilitystate` 3) still returned an
+  empty library with HTTP 200. A public profile does not prove that game details are readable.
 - The library is returned only if game details are visible to us. An empty reply is therefore
   "unknown", never "owns nothing". The wishlist gives `{"response":{}}` when it has nothing to
   show, and that alone does not say whether it is private or really empty.
