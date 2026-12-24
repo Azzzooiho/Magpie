@@ -34,6 +34,22 @@ def ago(moment: int | None, now: float | None = None) -> str:
     return t("time.now")
 
 
+def clock(moment: int, now: float | None = None) -> str:
+    """A time today or tomorrow, by the server's clock."""
+    when, today = time.localtime(moment), time.localtime(now)
+    at = f"{when.tm_hour:02}:{when.tm_min:02}"
+    return t("time.at" if when.tm_yday == today.tm_yday else "time.tomorrow_at", at=at)
+
+
+def low(w) -> str:
+    """The lowest known price of a watched game, and who vouches for it."""
+    if not w.low:
+        return t("low.unknown")
+    if w.low.all_time and w.low.price.minor == 0:
+        return t("low.free", when=day(w.low.at))
+    return t("low.ever" if w.low.all_time else "low.here", price=w.low.price, when=day(w.low.at), since=day(w.since))
+
+
 def playtime(minutes: int | None) -> str:
     if minutes is None:
         return t("play.unknown")

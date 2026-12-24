@@ -387,4 +387,4 @@ def test_upgrade_from_milestone_1_keeps_everything(tmp_path, internet):
     assert conn.execute("SELECT count(*) FROM library").fetchone()[0] == 1
     assert settings.get(conn, 1, "steam_id") == "5" and settings.get(conn, 1, "check_hours") == "6"
     conn.close()
-    assert len(list((folder / "backups").glob("*before-v2*"))) == 1
+    assert len(list((folder / "backups").glob("*before-v*"))) == 1

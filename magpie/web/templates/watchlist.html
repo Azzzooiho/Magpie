@@ -9,10 +9,10 @@
 </div>
 {% if not games %}<p>{{ t('watch.empty') }}</p>{% endif %}
 <ul class="watch">
-{% for w in games %}<li>
+{% for w, v in games %}<li>
   {{ m.cover(w.game) }}
   <div><h2><a href="/games/{{ w.game.id }}">{{ w.game.title }}</a></h2><span>{{ m.kind(w.game) }}{% if w.priority != 2 %}<span class="tag">{{ t('game.priority') }}: {{ t('priority.' ~ w.priority) }}</span>{% endif %}{% if w.muted %}<span class="tag">{{ t('watch.muted') }}</span>{% endif %}{% if w.snoozed %}<span class="tag">{{ t('watch.snoozed') }}</span>{% endif %}</span></div>
-  <div>{{ m.price(w) }}<p class="hint">{% if w.low %}{{ low_text(w) }}<br>{% endif %}{{ t('watch.checked', when=ago(w.checked_at)) }}</p></div>
+  <div>{% if v and w.best.discount %}{{ m.badge(v) }}{% endif %}{{ m.price(w) }}<p class="hint">{% if w.low %}{{ low_text(w) }}<br>{% endif %}{{ t('watch.checked', when=ago(w.checked_at)) }}</p></div>
   {% include "_target.html" %}
 </li>{% endfor %}
 </ul>

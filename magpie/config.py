@@ -7,7 +7,7 @@ from pathlib import Path
 
 # The only place the product name is written. Change it here.
 PRODUCT_NAME = "Magpie"
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 USER_AGENT = f"{PRODUCT_NAME}/{VERSION} (self-hosted game price watcher)"
 
 
@@ -31,6 +31,9 @@ def read_env_file(path: Path) -> dict[str, str]:
 class Config:
     data_dir: Path
     steam_api_key: str = field(default="", repr=False)  # repr=False keeps it out of logs
+    discord_url: str = field(default="", repr=False)
+    ntfy_url: str = field(default="", repr=False)
+    ntfy_token: str = field(default="", repr=False)
     host: str = "0.0.0.0"
     port: int = 8420
     allow_public: bool = False
@@ -61,6 +64,9 @@ def load_config() -> Config:
     return Config(
         data_dir=Path(values.get("MAGPIE_DATA_DIR") or "data").resolve(),
         steam_api_key=values.get("STEAM_API_KEY", "").strip(),
+        discord_url=values.get("DISCORD_WEBHOOK_URL", "").strip(),
+        ntfy_url=values.get("NTFY_URL", "").strip(),
+        ntfy_token=values.get("NTFY_TOKEN", "").strip(),
         host=values.get("MAGPIE_HOST") or "0.0.0.0",
         port=int(values.get("MAGPIE_PORT") or 8420),
         allow_public=flag("MAGPIE_ALLOW_PUBLIC"),

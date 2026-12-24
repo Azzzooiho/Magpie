@@ -25,6 +25,18 @@ sudo systemctl restart magpie
 
 Then open `http://YOUR-SERVER:8420`, create your account, and add your Steam profile in Settings.
 
+## Get alerts on your phone or in Discord
+
+Add one or both of these to `/var/lib/magpie/.env`, then restart Magpie:
+
+| For | Line to add | Where it comes from |
+|---|---|---|
+| Discord | `DISCORD_WEBHOOK_URL=` | Channel settings > Integrations > Webhooks > New webhook > Copy webhook URL |
+| Phone | `NTFY_URL=https://ntfy.sh/your-topic` | Install the ntfy app and subscribe to a topic name nobody could guess |
+
+Anyone who knows an ntfy topic name can read it, so make it long and random. Then open Settings > Alerts and
+press "Send a test". The first alerts can cover sales that are already running.
+
 ## Look after it
 
 | To | Run |

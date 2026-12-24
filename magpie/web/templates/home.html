@@ -16,10 +16,10 @@
 </ul>
 <section>
   <h2>{{ t('home.deals') }}</h2>
-  {% if deals %}<ul class="cards">{% for w in deals %}<li>{{ m.cover(w.game) }}<div class="in">
-    <h3><a href="/games/{{ w.game.id }}">{{ w.game.title }}</a></h3>{{ m.price(w) }}<p class="hint">{{ low_text(w) }}</p></div></li>{% endfor %}</ul>
+  {% if deals %}<ul class="cards">{% for w, v in deals %}<li>{{ m.cover(w.game) }}<div class="in">
+    <h3><a href="/games/{{ w.game.id }}">{{ w.game.title }}</a></h3>{{ m.badge(v) }}{{ m.price(w) }}<p class="hint">{{ t(v.score.reason[0], **v.score.reason[1]) }}</p></div></li>{% endfor %}</ul>
   {% else %}<p>{{ t('home.no_deals') }}</p>{% endif %}
-  <p><a href="/watchlist">{{ t('home.all') }}</a></p>
+  <p><a href="/watchlist">{{ t('home.all') }}</a> · <a href="/alerts">{{ t('alerts.title') }}</a></p>
 </section>
 {% if played %}
 <section>

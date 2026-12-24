@@ -7,7 +7,11 @@
   <div>
     {% if w.owned %}<p class="note">{{ t('game.owned') }}</p>{% endif %}
     {% if w.best or w.watching %}{{ m.price(w) }}{% endif %}
-    {% if w.best and w.low %}<p class="verdict">{% if w.low.price.minor == 0 and w.best.price.minor %}{{ t('game.verdict.free_before', when=day(w.low.at)) }}{% elif not w.best.discount %}{{ t('game.verdict.full') }} {{ low_label }}.{% elif w.above_low.minor <= 0 %}{{ t('game.verdict.low') }}{% elif w.low.all_time %}{{ t('game.verdict.above', gap=w.above_low) }}{% else %}{{ t('game.verdict.above_here', gap=w.above_low, since=day(w.since)) }}{% endif %}</p>{% endif %}
+    {% if v and w.best.discount %}{{ m.badge(v) }}{% endif %}
+    {% if v and not w.owned %}<p class="verdict">{{ t(v.score.reason[0], **v.score.reason[1]) }}</p>
+    {% if w.best.discount %}{% for key, args in v.score.notes %}<p class="hint">{{ t(key, **args) }}</p>{% endfor %}
+    <details><summary>{{ t('score.how') }}</summary><table><thead><tr><th>{{ t('score.part') }}</th><th>{{ t('score.points') }}</th><th>{{ t('score.weight') }}</th></tr></thead><tbody>{% for name, weight, points in v.score.parts %}<tr><td>{{ t('score.' ~ name) }}</td><td>{{ points }}</td><td>{{ weight }}%</td></tr>{% endfor %}</tbody></table>
+    <p class="hint">{% if fit %}{{ t('score.taste_wished' if w.watching and fit.percent < 70 else 'score.taste', n=fit.percent) }}{% else %}{{ t('score.taste_none') }}{% endif %}</p></details>{% endif %}{% endif %}
     {% if w.best %}<p><a class="button" href="{{ w.best.link }}" rel="noreferrer">{{ t('game.go', store=w.best.store) }}</a></p>{% endif %}
     {% if not w.watching and not w.owned and app_id %}<form method="post" action="/watchlist/add"><input type="hidden" name="app_id" value="{{ app_id }}"><button>{{ t('game.watch') }}</button></form>{% endif %}
     {% if w.watching %}{% include "_prices.html" %}{% endif %}
@@ -18,6 +22,12 @@
   <p>{{ m.kind(g) }}{% for x in tags %}<span class="tag">{{ x.name }}</span>{% endfor %}</p>
   <p class="hint">{% if g.developer %}{{ t('game.by', who=g.developer) }}. {% endif %}{% if g.release_state == 'released' %}{{ t('game.released', when=day(g.release_date)) }}. {% elif g.release_state == 'coming_soon' %}{{ t('status.coming_soon') }}. {% elif g.release_state == 'delisted' %}{{ t('status.delisted') }}. {% endif %}{% if review %}{{ t('game.reviews', percent=review.percent_positive, total='{:,}'.format(review.total)) }}.{% else %}{{ t('game.no_reviews') }}.{% endif %}</p>
   {% if app_id %}<p><a href="https://store.steampowered.com/app/{{ app_id }}/" rel="noreferrer">{{ t('game.steam_page') }}</a></p>{% endif %}
+</section>
+<section>
+  <h2>{{ t('fit.title') }}</h2>
+  {% if fit %}<p>{{ t('fit.good' if fit.percent >= 70 else 'fit.some' if fit.percent >= 40 else 'fit.poor', n=fit.percent) }}{% if fit.because %} {{ t('fit.because' if fit.because|length == 1 else 'fit.because_two', a=fit.because[0], b=fit.because[-1]) }}{% endif %}</p>
+  {% else %}<p>{{ t('fit.no_tags' if taste_known else 'fit.unknown') }}</p>{% endif %}
+  <p><a href="/taste">{{ t('fit.link') }}</a></p>
 </section>
 {% if w.offers %}<section>
   <h2>{{ t('game.stores') }}</h2>
@@ -40,7 +50,7 @@
 {% if w.watching %}<section class="card" id="watching">
   <h2>{{ t('game.watching') }}</h2>
   {{ m.problem(problem) }}{% if request.query_params.get('saved') and not problem %}<p class="note" role="status">{{ t('settings.saved') }}</p>{% endif %}
-  <p class="hint">{{ t('game.alerts_later') }}</p>
+  <p class="hint">{{ t('game.alerts_note') }} <a href="/settings#alerts">{{ t('game.alerts_link') }}</a></p>
   <form method="post" action="/games/{{ g.id }}/watching">
     <label for="target">{{ t('watch.target') }}</label>
     <input id="target" name="target" inputmode="decimal" autocomplete="off" aria-describedby="target-hint" value="{{ typed if typed else (w.target if w.own_target else '') }}" placeholder="{{ w.target or '' }}"><p class="hint" id="target-hint">{{ t('watch.target_hint') }}</p>

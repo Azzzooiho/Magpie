@@ -1,6 +1,6 @@
 # Recommendations
 
-Approved with the plan on 2026-12-24. Built in milestones 3 and 5; until then this is a specification.
+Approved with the plan on 2026-12-24. The taste profile is built (`magpie/core/taste.py`); the picks come in milestone 5.
 
 **Taste profile**
 - Playtime counts as `log(1 + hours)`, so 63 hours weighs 3 times as much as 3 hours, not 21.
@@ -8,7 +8,8 @@ Approved with the plan on 2026-12-24. Built in milestones 3 and 5; until then th
 - Under 2 hours is weak evidence. Unplayed is no evidence. Playtests and tools are ignored.
 - Each game is described by its Steam tags; rare tags say more than common ones like "Multiplayer".
 - Fit is half match with your whole profile, half match with your two closest loved games. That keeps
-  two very different favourite genres from blurring together. It is shown as a rank against the catalogue.
+  two very different favourite genres from blurring together. It is shown as a rank against about
+  1,100 ordinary Steam games, taken evenly from A to Z and refreshed monthly, so it isn't a popularity list.
 - "You usually drop…" needs at least three supporting games. Without them, Magpie says it doesn't know.
 - With a small library, setup also asks for a few favourite games from anywhere.
 

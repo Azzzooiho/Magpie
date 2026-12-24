@@ -1,6 +1,6 @@
 [project]
 name = "magpie"
-version = "0.2.0"
+version = "0.3.0"
 description = "Watches game prices and suggests games you'll like. Self-hosted."
 requires-python = ">=3.11"
 dependencies = [

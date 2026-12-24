@@ -35,6 +35,7 @@ class FakeInternet:
             "GetWishlist": sample("wishlist.json"),
             "include_all_purchase_options": sample("steam_prices.json"),
             "GetItems": sample("store_items.json"),
+            "IStoreQueryService": {"response": {"metadata": {"total_matching_records": 0}, "store_items": []}},
             "GetTagList": sample("tags.json"),
             "storesearch": sample("search.json"),
             "steamAppID": sample("cheapshark_find.json"),

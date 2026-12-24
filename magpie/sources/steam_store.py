@@ -140,6 +140,31 @@ class SteamStore:
             review_total=reviews.get("review_count") or None,
         )
 
+    def sample(self, pages: int = 8, size: int = 500, min_reviews: int = 50) -> dict[int, dict[int, int]]:
+        """Tags of ordinary released games, spread evenly from A to Z so it isn't a popularity list."""
+        found, total = {}, 0
+        for page in range(pages):
+            query = {
+                "query": {"start": total * page // pages, "count": size, "sort": 1, "filters": {
+                    "released_only": True, "type_filters": {"include_games": True}}},
+                "context": {"language": self._language, "country_code": self._country},
+                "data_request": {"include_tag_count": 20, "include_reviews": True},
+            }
+            data = self._http.get_json(
+                NAME, f"{API}/IStoreQueryService/Query/v1/",
+                {"input_json": json.dumps(query, separators=(",", ":"))}, spacing=2,
+            )
+            try:
+                total = int(data["response"]["metadata"]["total_matching_records"])
+                for item in data["response"]["store_items"]:
+                    reviews = (item.get("reviews") or {}).get("summary_filtered") or {}
+                    if item.get("appid") and item.get("tags") and (reviews.get("review_count") or 0) >= min_reviews:
+                        found[int(item["appid"])] = {
+                            int(t["tagid"]): int(t.get("weight") or 0) for t in item["tags"]}
+            except (KeyError, TypeError, ValueError):
+                raise SourceError(NAME, "changed", "No games in the query reply") from None
+        return found
+
     def tag_names(self) -> dict[int, str]:
         data = self._http.get_json(
             NAME, f"{API}/IStoreService/GetTagList/v1/", {"language": self._language}, ttl=30 * DAY

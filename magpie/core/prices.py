@@ -115,10 +115,12 @@ def save_answer(conn: sqlite3.Connection, game_id: int, source: str, answer: Pri
             _record(conn, game_id, row["store"], "ended", None, None, row["currency"], now)
     if answer.low:
         conn.execute(
-            "INSERT INTO price_facts (game_id, low_minor, low_currency, low_at) VALUES (?, ?, ?, ?) "
-            "ON CONFLICT(game_id) DO UPDATE SET low_minor = excluded.low_minor, "
-            "low_currency = excluded.low_currency, low_at = excluded.low_at",
-            (game_id, answer.low.price.minor, answer.low.price.currency, answer.low.at),
+            "INSERT INTO price_facts (game_id, low_minor, low_currency, low_at, low_seen_at) "
+            "VALUES (?, ?, ?, ?, ?) ON CONFLICT(game_id) DO UPDATE SET "
+            "low_prev_minor = CASE WHEN low_minor = excluded.low_minor THEN low_prev_minor ELSE low_minor END, "
+            "low_seen_at = CASE WHEN low_minor = excluded.low_minor THEN low_seen_at ELSE excluded.low_seen_at END, "
+            "low_minor = excluded.low_minor, low_currency = excluded.low_currency, low_at = excluded.low_at",
+            (game_id, answer.low.price.minor, answer.low.price.currency, answer.low.at, now),
         )
 
 

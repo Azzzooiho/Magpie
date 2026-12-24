@@ -26,3 +26,10 @@
 | 2026-12-24 | A snooze ends when the price rises by 10% or falls at all | Small wobbles between stores are still the same sale. |
 | 2026-12-24 | No voucher codes | Neither source provides them. |
 | 2026-12-24 | Fonts are served by the app (SIL Open Font License) | The browser contacts nobody else. |
+| 2026-12-24 | A past giveaway counts as a lowest price of $0 | Owner's choice. Such games rarely reach "Grab it". |
+| 2026-12-24 | Alerts are worked out from saved prices after a full check, not store by store | Otherwise Steam's price and a better one a second later would be two alerts. A crash in between loses nothing: the next round finds the same deal. |
+| 2026-12-24 | If it's unclear whether a message arrived, it is not sent again | "Never repeat" wins over "maybe missed". Recent alerts says so. |
+| 2026-12-24 | A new low is claimed only if the record before it is known; otherwise "lowest price" | No guessing. |
+| 2026-12-24 | "Not for me" on a tag puts such games below strangers; "I love this" counts like a loved game | What you say always beats what was worked out. |
+| 2026-12-24 | Webhook and ntfy addresses live in .env like other keys | Whoever has them can post or read. They are never shown in the browser. |
+| 2026-12-24 | A separate "magpie" development environment | Keeps its allowed sites off the owner's Default one. |

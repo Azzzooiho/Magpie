@@ -71,3 +71,13 @@ No official docs or stated limits. Isolate, cache heavily, expect breakage.
 ## Alerts
 
 Discord and ntfy were not reachable from the development environment and have not been tested.
+
+## Alert services (checked 2026-12-24)
+
+| Service | How | Tested |
+|---|---|---|
+| ntfy | JSON to the server's root address; 4,096 bytes per message, 250 a day on ntfy.sh | Real alerts sent and read back |
+| Discord webhook | `POST` with `wait=true`, one embed, mentions switched off; obeys `Retry-After` | Only against saved replies: needs the owner's webhook |
+
+Steam's `IStoreQueryService/Query` (unofficial) returns up to 1,000 games with tags per call. It supplies the
+ordinary games your taste is compared with: 8 calls a month.

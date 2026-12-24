@@ -1,5 +1,6 @@
 import json
 import re
+import time
 from pathlib import Path
 
 import httpx
@@ -8,7 +9,9 @@ from conftest import KEY, ORIGIN, STEAM_ID, make_app
 from fastapi.testclient import TestClient
 
 from magpie import db
-from magpie.sources.base import SourceError
+from magpie.core.money import Money
+from magpie.core.prices import save_answer
+from magpie.sources.base import PriceAnswer, SourceError, StorePrice
 from magpie.web import auth
 from magpie.web.text import _words
 
@@ -201,3 +204,71 @@ def test_data_survives_a_restart(synced, tmp_path, internet):
     with TestClient(make_app(tmp_path / "data", internet), client=("127.0.0.1", 1), headers=ORIGIN) as c:
         c.post("/login", data={"name": "sam", "password": "long enough pw"})
         assert "4 games in your library" in c.get("/").text
+
+
+# --- milestone 3: scores, taste and alerts --------------------------------------------------------
+
+
+def _watching(signed_in, app):
+    signed_in.post("/settings/steam", data={"profile": STEAM_ID})
+    run_jobs(signed_in)
+    app.state.worker.run_due()
+
+
+def test_scores_and_taste_pages(signed_in, app, internet):
+    internet.replies["IStoreQueryService"] = httpx.Response(500)
+    _watching(signed_in, app)
+    conn = app.state.open_db()
+    game_id = conn.execute("SELECT game_id FROM watchlist LIMIT 1").fetchone()[0]
+    save_answer(conn, game_id, "steam_store", PriceAnswer(
+        (StorePrice(1, "Steam", Money(500, "USD"), Money(2000, "USD"), "https://s.test", None),)), int(time.time()))
+    conn.close()
+    page = signed_in.get("/watchlist").text
+    assert "of 100" in page and "Best deal first" in page
+    taste = signed_in.get("/taste").text
+    assert "enough to go on yet" in taste  # Steam's sample failed: unknown, not guessed
+    assert "Is it your kind of game?" in signed_in.get("/games/1").text
+
+
+def test_taste_corrections_and_favourites(signed_in, app):
+    _watching(signed_in, app)
+    conn = app.state.open_db()
+    name = conn.execute("SELECT name FROM tags LIMIT 1").fetchone()[0]
+    assert "Not for you" in signed_in.post("/taste/tag", data={"name": name.upper(), "opinion": "-1"}).text
+    tag = conn.execute("SELECT tag_id FROM taste_corrections").fetchone()[0]
+    signed_in.post("/taste/tag", data={"tag": tag, "opinion": "undo"})
+    assert not conn.execute("SELECT 1 FROM taste_corrections").fetchone()
+    assert "no tag with that name" in signed_in.post("/taste/tag", data={"name": "zzz", "opinion": "1"}).text
+    conn.close()
+
+
+def test_alert_settings_and_test_button(tmp_path, internet):
+    hook = "https://discord.com/api/webhooks/1/SECRETHOOK"
+    internet.replies["discord.com"] = httpx.Response(204)
+    app = make_app(tmp_path / "d", internet, discord_url=hook)
+    with TestClient(app, client=("192.168.1.20", 5000), headers=ORIGIN) as c:
+        c.post("/start", data={"name": "sam", "password": "long enough pw", "again": "long enough pw"})
+        page = c.post("/alerts/test", data={"channel": "discord"}).text
+        assert "It should arrive" in page and "SECRETHOOK" not in page
+        internet.replies["discord.com"] = httpx.Response(404)
+        page = c.post("/alerts/test", data={"channel": "discord"})
+        assert page.status_code == 502 and "refused it" in page.text and "SECRETHOOK" not in page.text
+        assert c.post("/alerts/test", data={"channel": "ntfy"}).status_code == 404
+        form = {"address": "http://magpie.tail:8420/", "quiet_from": "23", "quiet_to": "7", "daily_limit": "3", "digest_hour": "19"}
+        assert "Saved" in c.post("/settings/alerts", data=form).text
+        conn = app.state.open_db()
+        saved = dict(conn.execute("SELECT key, value FROM settings").fetchall())
+        conn.close()
+        assert saved["address"] == "http://magpie.tail:8420" and saved["use_discord"] == "0" and "use_ntfy" not in saved
+        assert c.post("/settings/alerts", data={**form, "address": "javascript:x"}).status_code == 400
+        assert "Shown here only" not in c.get("/alerts").text
+
+
+def test_the_app_learns_its_own_address(signed_in, app):
+    conn = app.state.open_db()
+    conn.execute("DELETE FROM settings WHERE key = 'address'")
+    signed_in.get("/", headers={"host": "localhost:8420"})
+    assert not conn.execute("SELECT 1 FROM settings WHERE key = 'address'").fetchone()
+    signed_in.get("/")
+    assert conn.execute("SELECT value FROM settings WHERE key = 'address'").fetchone()[0] == "http://testserver"
+    conn.close()

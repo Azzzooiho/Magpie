@@ -1,6 +1,6 @@
 # Deal score
 
-Approved with the plan on 2026-12-24. Built in milestone 3; until then this is a specification.
+Approved with the plan on 2026-12-24. Built in `magpie/core/deal_score.py`; every example below is a test.
 
 **1. Honest regular price.** Use the lower of the store's claimed regular price and the regular price
 that applied for most of the last 90 days. This handles both inflated prices and permanent cuts.
@@ -35,14 +35,27 @@ maximum is 79 unless your own target is reached.
 | No history | $24.99 | unknown | $12.49 | left out | 66.7 | **67 Good price** |
 | Permanent cut from $39.99 | $19.99 | $7.99 | $9.99 | 83.3 | 66.7 | **77 Good price** |
 | 90% off, fit 20 | $39.99 | $3.99 | $3.99 | 100 | 100 | **34 Skip** |
+| Once given away free | $24.99 | $0.00 | $8.16 | 67.3 | 89.8 | **75 Good price** |
 
 Average sale in full: (45 × 47.6 + 25 × 44.5) ÷ 70 = 46.5, times 1.0 for taste, shown as 46
-(46.49 before rounding). These become unit tests.
+(46.49 before rounding). A past giveaway counts as a low of $0 (owner's choice, 2026-12-24).
 
 **Alert defaults:** target is 50% off the regular price, marked as Magpie's suggestion and not used in
 the score. Checks every 6 hours. Quiet 22:00–08:00. At most 5 alerts a day, the rest in one digest.
 More than 5 new deals in one check become one grouped message.
 
+
+## What gets its own alert
+
+- Free to keep, your own target reached, a score of 80 or more, or a game you gave high priority.
+- Everything else (Magpie's suggested target, smaller lows, low priority games) goes in the daily digest at
+  18:00, unless the sale ends before then.
+- "Smallest discount" applies to lows and suggested targets. Your own target and free games ignore it.
+
+## When the same deal may be told again
+
+- Its price falls at least 5% below the price you were told, or reaches your own target for the first time.
+- The sale ended (price up 10% or gone from the store in two checks) and came back.
 
 ## Worked steps for every example
 

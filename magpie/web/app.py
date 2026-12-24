@@ -16,7 +16,9 @@ from fastapi.templating import Jinja2Templates
 
 from magpie import db as database
 from magpie.config import PRODUCT_NAME, Config
-from magpie.core import games, matching, settings, watch
+from magpie.alerts import channels as alert_channels
+from magpie.alerts.base import Message, NotSent
+from magpie.core import alerts, deals, games, matching, settings, taste, watch
 from magpie.core.prices import ask_recheck, interval, run_prices
 from magpie.core.money import Money
 from magpie.core.sync import SyncReport, run_sync
@@ -60,27 +62,55 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
     store = SteamStore(http)
     shops = [store, CheapShark(http)]
     covers = Covers(config.cover_dir, transport)
+    ways = alert_channels(config, transport)
 
     def sync_job(conn: sqlite3.Connection, now: int) -> SyncReport:
         report = SyncReport("stopped", "sync.no_profile")
         for user in conn.execute("SELECT id FROM users").fetchall():
             report = run_sync(conn, user["id"], steam, store, now)
+            worker.run_soon("taste")
             worker.run_soon("prices")  # newly wished games shouldn't wait hours for a price
         return report
 
     def prices_job(conn: sqlite3.Connection, now: int) -> SyncReport:
-        return run_prices(conn, shops, now)
+        report = run_prices(conn, shops, now)
+        worker.run_soon("alerts")
+        return report
+
+    def alerts_job(conn: sqlite3.Connection, now: int) -> SyncReport:
+        return alerts.run_alerts(conn, [w for w in ways if not w.problem()], now)
+
+    def taste_job(conn: sqlite3.Connection, now: int) -> SyncReport:
+        problem = None
+        if taste.sample_is_old(conn, now):
+            try:
+                fresh = store.sample()
+                with database.transaction(conn):
+                    taste.save_sample(conn, fresh, now)
+            except SourceError as exc:
+                problem = exc  # the old sample still serves
+        for user in conn.execute("SELECT id FROM users").fetchall():
+            with database.transaction(conn):
+                taste.compute(conn, user["id"], now)
+        if problem:
+            raise problem
+        return SyncReport("ok", "taste.done")
 
     def tidy_job(conn: sqlite3.Connection, now: int) -> SyncReport:
         conn.execute("DELETE FROM sessions WHERE expires_at < ?", (now,))
         conn.execute("DELETE FROM login_attempts WHERE at < ?", (now - 86400,))
         conn.execute("DELETE FROM http_cache WHERE expires_at < ?", (now,))
         conn.execute("DELETE FROM job_runs WHERE started_at < ?", (now - 90 * 86400,))
+        old = now - 180 * 86400
+        conn.execute("DELETE FROM messages WHERE created_at < ?", (old,))
+        conn.execute("DELETE FROM alerts WHERE created_at < ? AND state != 'pending'", (old,))
+        conn.execute("DELETE FROM deal_episodes WHERE ended_at < ?", (old,))
         covers.trim()
         return SyncReport("ok", "tidy.done")
 
     worker = Worker(open_db, [
-        Job("sync", 86400, sync_job), Job("prices", interval, prices_job), Job("tidy", 86400, tidy_job, 3600),
+        Job("sync", 86400, sync_job), Job("taste", 86400, taste_job, 30),
+        Job("prices", interval, prices_job), Job("alerts", 3600, alerts_job, 60), Job("tidy", 86400, tidy_job, 3600),
     ])
 
     @asynccontextmanager
@@ -279,12 +309,28 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
                       (SELECT count(DISTINCT game_id) FROM watchlist WHERE user_id = :u
                          AND state = 'watching') wished""", {"u": user["id"]}
         ).fetchone()
-        deals = [w for w in watch.overview(conn, user["id"], int(time.time()))
+        found = [(w, v) for w, v in judged(conn, user, "score")
                  if w.best and w.best.discount and not w.muted and not w.snoozed]
+        address_from(request, conn, user)
         return page(request, "home.html", user=user, here="home", played=played, count=count,
-                    deals=deals[:6], prices=job_state(conn, "prices"),
+                    deals=found[:6], prices=job_state(conn, "prices"),
                     steam_id=settings.get(conn, user["id"], "steam_id"), sync=job_state(conn, "sync"),
                     needs=needs_count(conn, user["id"]))
+
+    def judged(conn, user, sort: str) -> list:
+        """Every watched game with its verdict. "score" is the one order the watchlist can't work out."""
+        now = int(time.time())
+        found = [(w, deals.judge(conn, user["id"], w, now))
+                 for w in watch.overview(conn, user["id"], now, "sale" if sort == "score" else sort)]
+        if sort == "score":
+            found.sort(key=lambda pair: -(pair[1].score.value if pair[1] and pair[0].best.discount else -1))
+        return found
+
+    def address_from(request: Request, conn, user) -> None:
+        """Remember how this app is reached, so alerts can link back to it. Never "localhost"."""
+        host = request.url.hostname or ""
+        if not settings.get(conn, user["id"], "address") and host not in ("localhost", "127.0.0.1", "::1", ""):
+            settings.put(conn, user["id"], "address", f"{request.url.scheme}://{request.url.netloc}")
 
     def search_games(find: str) -> tuple[list | None, str]:
         if not find.strip():
@@ -339,8 +385,9 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
     # --- watchlist and game pages -------------------------------------------------------------
 
     @app.get("/watchlist")
-    def watchlist(request: Request, conn: Db, user: User, sort: str = "sale", find: str = ""):
-        sort = sort if sort in watch.SORTS else "sale"
+    def watchlist(request: Request, conn: Db, user: User, sort: str = "score", find: str = ""):
+        sorts = ("score", *watch.SORTS)
+        sort = sort if sort in sorts else "score"
         results, problem = search_games(find)
         known = {
             int(r["external_id"]): "owned" if r["owned"] else "watching"
@@ -352,8 +399,8 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
                      OR EXISTS (SELECT 1 FROM watchlist w WHERE w.game_id = e.game_id AND w.user_id = :u
                                   AND w.state = 'watching'))""", {"u": user["id"]})
         }
-        return page(request, "watchlist.html", user=user, here="watchlist", sort=sort, sorts=watch.SORTS,
-                    games=watch.overview(conn, user["id"], int(time.time()), sort), find=find,
+        return page(request, "watchlist.html", user=user, here="watchlist", sort=sort, sorts=sorts,
+                    games=judged(conn, user, sort), find=find,
                     results=results, problem=problem, known=known, prices=job_state(conn, "prices"),
                     needs=needs_count(conn, user["id"]))
 
@@ -405,7 +452,7 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
         w, now = the_game(conn, user, game_id), int(time.time())
         currency = settings.get(conn, user["id"], "currency")
         points = watch.timeline(conn, game_id, currency, w.stores)
-        low_label = low_text(w)
+        low_label = text.low(w)
         charts = [chart.draw(points, w.low.price if w.low else None, low_label, currency, now, width)
                   for width in (760, 360)] if points and now - points[0][0] > 86400 else []
         history = [(at, Money(p, currency) if p is not None else None) for at, p in reversed(points)]
@@ -416,21 +463,14 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
             "SELECT external_id FROM external_ids WHERE game_id = ? AND source = 'steam'", (game_id,)
         ).fetchone()
         return page(request, "game.html", status, user=user, here="", w=w, g=w.game,
-                    usual_min=int(settings.get(conn, user["id"], "min_discount")), charts=charts,
+                    fit=deals.fit_for(conn, user["id"], game_id), taste_known=taste.load(conn, user["id"]).known,
+                    v=deals.judge(conn, user["id"], w, now), usual_min=int(settings.get(conn, user["id"], "min_discount")), charts=charts,
                     history=history[:40], low_label=low_label, tags=tags,
                     app_id=app_id["external_id"] if app_id else None, all_stores=watch.ALL_STORES,
                     review=conn.execute("SELECT * FROM reviews WHERE game_id = ?", (game_id,)).fetchone(),
                     prices=job_state(conn, "prices"), needs=needs_count(conn, user["id"]), **more)
 
-    def low_text(w: watch.Watch) -> str:
-        if not w.low:
-            return text.t("low.unknown")
-        if w.low.all_time and w.low.price.minor == 0:
-            return text.t("low.free", when=text.day(w.low.at))
-        return text.t("low.ever" if w.low.all_time else "low.here", price=w.low.price, when=text.day(w.low.at),
-                      since=text.day(w.since))
-
-    templates.env.globals.update(low_text=low_text)
+    templates.env.globals.update(low_text=text.low)
 
     @app.get("/games/{game_id}")
     def game(request: Request, conn: Db, user: User, game_id: int):
@@ -472,6 +512,102 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
         if request.headers.get("hx-request"):
             return page(request, "_prices.html", prices=job_state(conn, "prices"))
         return RedirectResponse("/watchlist", 303)
+
+    # --- taste --------------------------------------------------------------------------------
+
+    @app.get("/taste")
+    def taste_page(request: Request, conn: Db, user: User, find: str = ""):
+        profile, names = taste.load(conn, user["id"]), dict(conn.execute("SELECT id, name FROM tags").fetchall())
+        mine = conn.execute("SELECT tag_id, opinion FROM taste_corrections WHERE user_id = ? ORDER BY at DESC",
+                            (user["id"],)).fetchall()
+        decided = {r["tag_id"] for r in mine}
+        results, problem = search_games(find)
+        return page(request, "taste.html", user=user, here="taste", known=profile.known,
+                    games=[title for title, _, _ in profile.loved],
+                    loves=[(t, names[t]) for t in profile.love_tags if t in names and t not in decided],
+                    drops=[(t, names[t]) for t in profile.drop_tags if t in names and t not in decided],
+                    mine=[(r["tag_id"], names.get(r["tag_id"], "?"), r["opinion"]) for r in mine],
+                    tags=sorted((n for t, n in names.items() if t in profile.idf), key=str.lower),
+                    favourites=conn.execute(
+                        "SELECT g.id, g.title FROM favourites f JOIN games g ON g.id = f.game_id "
+                        "WHERE f.user_id = ? ORDER BY f.at", (user["id"],)).fetchall(),
+                    enough=taste.MIN_LOVED, find=find, results=results, problem=problem,
+                    job=job_state(conn, "taste"), needs=needs_count(conn, user["id"]))
+
+    @app.post("/taste/tag")
+    def taste_tag(conn: Db, user: User, opinion: Annotated[str, Form()], tag: Annotated[int, Form()] = 0,
+                  name: Annotated[str, Form()] = ""):
+        now = int(time.time())
+        row = conn.execute("SELECT id FROM tags WHERE id = ? OR name = ? COLLATE NOCASE", (tag, name.strip())).fetchone()
+        if not row:
+            return RedirectResponse("/taste?unknown=1#correct", 303)
+        with database.transaction(conn):
+            if opinion in ("1", "0", "-1"):
+                conn.execute("INSERT OR REPLACE INTO taste_corrections VALUES (?, ?, ?, ?)",
+                             (user["id"], row["id"], int(opinion), now))
+            else:
+                conn.execute("DELETE FROM taste_corrections WHERE user_id = ? AND tag_id = ?", (user["id"], row["id"]))
+            taste.compute(conn, user["id"], now)
+        return RedirectResponse("/taste", 303)
+
+    @app.post("/taste/favourite")
+    def taste_favourite(request: Request, conn: Db, user: User, app_id: Annotated[int, Form()] = 0,
+                        remove: Annotated[int, Form()] = 0):
+        info, now = None, int(time.time())
+        if not remove:
+            info, sorry = look_up(request, user, app_id)
+            if sorry:
+                return sorry
+        with database.transaction(conn):
+            if remove:
+                conn.execute("DELETE FROM favourites WHERE user_id = ? AND game_id = ?", (user["id"], remove))
+            else:
+                game_id = games.ensure_game(conn, info.app_id, info.title, now)
+                games.save_details(conn, game_id, info, now)
+                conn.execute("INSERT OR IGNORE INTO favourites VALUES (?, ?, ?)", (user["id"], game_id, now))
+            taste.compute(conn, user["id"], now)
+        return RedirectResponse("/taste#favourites", 303)
+
+    # --- alerts -------------------------------------------------------------------------------
+
+    @app.get("/alerts")
+    def alerts_page(request: Request, conn: Db, user: User):
+        return page(request, "alerts.html", user=user, here="alerts", found=alerts.recent(conn, user["id"]),
+                    ready=any(not w.problem() and settings.get(conn, user["id"], f"use_{w.name}") == "1" for w in ways),
+                    needs=needs_count(conn, user["id"]))
+
+    @app.post("/alerts/test")
+    def alerts_test(request: Request, conn: Db, user: User, channel: Annotated[str, Form()]):
+        way = next((w for w in ways if w.name == channel and not w.problem()), None)
+        if not way:
+            raise HTTPException(404)
+        try:
+            way.send(Message(text.t("alert.test.title"), text.t("alert.test.body")))
+        except NotSent as exc:
+            return settings_page(request, conn, user, 502, tested=channel,
+                                 test_problem=text.t(f"send.{exc.code}", channel=text.t(f"channel.{channel}")),
+                                 test_detail=exc.detail)
+        return settings_page(request, conn, user, tested=channel)
+
+    @app.post("/settings/alerts")
+    def settings_alerts(request: Request, conn: Db, user: User, address: Annotated[str, Form()] = "",
+                        use: Annotated[list[str], Form()] = [],  # noqa: B006 - read only
+                        quiet_from: Annotated[int, Form(ge=0, le=23)] = 22, quiet_to: Annotated[int, Form(ge=0, le=23)] = 8,
+                        daily_limit: Annotated[int, Form(ge=0, le=50)] = 5,
+                        digest_hour: Annotated[int, Form(ge=0, le=23)] = 18):
+        address = address.strip().rstrip("/")
+        parts = urlsplit(address)
+        if address and (parts.scheme not in ("http", "https") or not parts.hostname or parts.query or len(address) > 200):
+            return settings_page(request, conn, user, 400, alerts_problem=text.t("settings.bad_address"))
+        with database.transaction(conn):
+            for key, value in {"address": address, "quiet_from": quiet_from, "quiet_to": quiet_to,
+                               "daily_limit": daily_limit, "digest_hour": digest_hour}.items():
+                settings.put(conn, user["id"], key, str(value))
+            for w in ways:
+                if not w.problem():  # one that isn't set up has no box to tick
+                    settings.put(conn, user["id"], f"use_{w.name}", "1" if w.name in use else "0")
+        worker.run_soon("alerts")
+        return settings_page(request, conn, user, alerts_saved=True)
 
     @app.get("/needs-a-look")
     def needs(request: Request, conn: Db, user: User):
@@ -524,8 +660,11 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
                     steam_id=settings.get(conn, user["id"], "steam_id"),
                     steam_name=settings.get(conn, user["id"], "steam_name"), all_stores=watch.ALL_STORES,
                     stores=watch.usual_stores(conn, user["id"]), hours=CHECK_HOURS,
+                    ways=[(w.name, w.problem(), settings.get(conn, user["id"], f"use_{w.name}") == "1") for w in ways],
+                    clock=time.strftime("%H:%M"), address=settings.get(conn, user["id"], "address"),
                     chosen={k: int(settings.get(conn, user["id"], k))
-                            for k in ("check_hours", "target_percent", "min_discount")}, **more)
+                            for k in ("check_hours", "target_percent", "min_discount", "quiet_from",
+                                      "quiet_to", "daily_limit", "digest_hour")}, **more)
 
     @app.get("/settings")
     def settings_view(request: Request, conn: Db, user: User):

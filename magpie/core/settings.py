@@ -5,6 +5,8 @@ import sqlite3
 DEFAULTS = {
     "steam_id": "", "steam_name": "", "country": "US", "currency": "USD",
     "stores": "", "check_hours": "6", "target_percent": "50", "min_discount": "20",
+    "address": "", "use_discord": "1", "use_ntfy": "1",
+    "quiet_from": "22", "quiet_to": "8", "daily_limit": "5", "digest_hour": "18",
     "accept_library_drop": "", "accept_wishlist_drop": "",
 }
 
