@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Magpie field notes</title>
+<style>
+@font-face{font-family:Fell;src:font(im-fell-dw-pica-400)}
+@font-face{font-family:Hand;src:font(reenie-beanie-400)}
+@font-face{font-family:Text;src:font(alegreya-sans-400)}
+@font-face{font-family:Text;font-weight:700;src:font(alegreya-sans-700)}
+:root{color-scheme:light dark;--page:light-dark(#e9ede6,#171d20);--desk:light-dark(#38474b,#0b0e10);--ink:light-dark(#1b2326,#e6ebe4);--soft:light-dark(#4d5a5c,#a5b1ae);--rule:light-dark(#b9c4bd,#38464a);--shine:light-dark(#00706f,#54d6c6);--label:light-dark(#fbfcf8,#222b2f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk);color:var(--ink);font:18px/1.45 Text,Candara,sans-serif;padding:0 0 64px}
+a{color:inherit}h1,h2,h3{font-family:Fell,Georgia,serif;font-weight:400;margin:0}
+:focus-visible{outline:3px solid var(--shine);outline-offset:3px}
+.book{max-width:1280px;margin:0 auto;background:var(--page);min-height:100vh}
+nav{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 22px;padding:14px clamp(16px,4vw,52px);border-bottom:1px solid var(--rule)}
+nav b{font:400 30px/1 Fell,serif;margin-right:auto}@media(max-width:600px){nav b{flex-basis:100%}nav{column-gap:20px;padding-bottom:4px}}nav a{padding:10px 0;text-decoration:none}nav a[aria-current]{border-bottom:2px solid var(--ink)}
+.spread{display:grid;grid-template-columns:1.08fr 1fr}
+.plate,.notes{padding:clamp(18px,3vw,44px) clamp(16px,4vw,52px)}
+.plate{border-right:1px solid var(--rule);background:linear-gradient(90deg,transparent 92%,light-dark(#cfd8d0,#0f1416) 100%)}
+h1{font-size:clamp(38px,4.6vw,60px);line-height:1.02;max-width:12ch}
+.hand{font:400 29px/1 Hand,cursive;color:var(--soft)}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font:400 31px Hand,cursive;fill:var(--ink)}
+.find{cursor:pointer}.find .glow{opacity:0;transition:opacity .2s}.find.lit .glow{opacity:1}
+.lead{stroke:var(--soft);stroke-width:1.400;fill:none}
+h2{font-size:30px;margin-bottom:6px}
+.obs{list-style:none;margin:0 0 34px;padding:0}
+.obs li{display:grid;grid-template-columns:124px 1fr auto;gap:4px 18px;padding:16px 0;border-top:1px solid var(--rule);align-items:start}
+.obs li.lit{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--shine) 14%,transparent),transparent)}
+.obs img{width:100%;display:block;border:5px solid var(--label);box-shadow:0 2px 5px #0004;transform:rotate(-1.400deg)}
+.obs li:nth-child(even) img{transform:rotate(1.200deg)}
+h3{font-size:25px;line-height:1.1}h3 a{text-decoration:none}h3 a:hover{text-decoration:underline}
+.obs p{margin:3px 0 0;color:var(--soft)}
+.price{text-align:right;white-space:nowrap}.price b{font:400 34px/1 Fell,serif;display:block}
+.price s{color:var(--soft);font-size:16px}
+.stamp{font:400 28px/1 Hand,cursive;color:var(--shine);display:inline-block;margin-top:4px;border-bottom:2px solid}
+.wait .stamp{color:var(--soft)}
+.purse{border:1px solid var(--rule);background:var(--label);padding:16px 20px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.purse b{font:400 44px/1 Fell,serif}.fine{font-size:15px;color:var(--soft)}
+.preview{position:fixed;bottom:10px;left:50%;translate:-50%;display:flex;background:#0b0e10;border-radius:30px;padding:4px;box-shadow:0 4px 18px #0007}
+.preview button{font:600 14px system-ui;color:#fff;background:none;border:0;border-radius:30px;min-height:44px;padding:0 13px;white-space:nowrap;cursor:pointer}.preview [aria-pressed=true]{background:#fff;color:#0b0e10}
+@media(max-width:900px){.spread{grid-template-columns:1fr}.plate{border:0;padding-bottom:0;background:none}.obs li{grid-template-columns:92px 1fr}.price{grid-column:2;text-align:left;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.price b{font-size:28px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><div class="book">
+<nav aria-label="Main"><b>Magpie</b><a href="#" aria-current="page">Home</a><a href="#">Watchlist</a><a href="#">For you</a><a href="#">Settings</a></nav>
+<div class="spread"><section class="plate" id="plate"></section><section class="notes" id="notes"></section></div></div>
+<script>/*SHARED*/
+{
+const $=q=>document.querySelector(q), at=[[-138,6],[-40,-2],[58,8]];
+function hatch(d,ink,n,seed){ // short pen strokes inside a shape
+  const r=rng(seed);let s='';for(let i=0;i<n;i++){const x=150+r()*300,y=50+r()*230,l=10+r()*16;s+=`M${x|0} ${y|0}l${-l|0} ${l*.8|0}`}
+  return `<path d="${s}" stroke="${ink}" stroke-width="1.300" fill="none"/>`}
+function draw(good,dark){
+  const ink=dark?'#e6ebe4':'#1b2326',paper=dark?'#171d20':'#e9ede6',black=dark?'#080b0d':'#1b2326',line=dark?'#aebbb6':'#1b2326',sh=dark?'#54d6c6':'#00807d',sh2=dark?'#3c86c9':'#1c5f9c';
+  const N=nest(77,{back:dark?['#4c5a5c','#3d4a4d']:['#8c9a94','#77877f'],front:dark?['#93a19c','#6f7e7b','#b7c3bd','#566465']:['#1b2326','#3f4c4d','#5d6b69','#2b3638']},3.200);
+  const P={a:dark?'#2f8f8a':'#7fd0c6',b:dark?'#b9fff3':'#f4fffc',c:dark?'#1d5f77':'#2c86a6',l:line};
+  const bird=`<g transform="${good?'translate(214 28) scale(.86)':'translate(92 138) scale(.8) rotate(17 330 230)'}">
+   <path d="${BIRD.tail}" fill="${black}" stroke="${line}" stroke-width="2"/>${BIRD.tailLines.map((d,i)=>`<path d="${d}" stroke="${i%2?sh2:sh}" stroke-width="${i==1?5:3}" fill="none"/>`).join('')}
+   ${(good?BIRD.legs:[]).map(d=>`<path d="${d}" stroke="${line}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
+   <path d="${BIRD.body}" fill="${black}" stroke="${line}" stroke-width="2.200"/><path d="${BIRD.belly}" fill="${dark?'#dfe6df':'#fbfcf8'}" stroke="${line}" stroke-width="1.600"/>
+   <clipPath id="b"><path d="${BIRD.belly}"/></clipPath><g clip-path="url(#b)">${hatch('',dark?'#6c7a77':'#7f8d88',150,5)}</g>
+   <path d="${BIRD.wing}" fill="${black}" stroke="${line}" stroke-width="1.800"/>${BIRD.feathers.map((d,i)=>`<path d="${d}" stroke="${i%2?sh2:sh}" stroke-width="4" fill="none" stroke-linecap="round"/>`).join('')}
+   <path d="${BIRD.patch}" fill="${dark?'#dfe6df':'#fbfcf8'}" stroke="${line}" stroke-width="1.600"/>
+   <path d="${BIRD.beak}" fill="${dark?'#39464a':'#1b2326'}" stroke="${line}" stroke-width="1.600"/><path d="${BIRD.beakLine}" stroke="${dark?line:'#8f9c98'}" stroke-width="1.500" fill="none"/>
+   ${good?`<circle cx="408" cy="92" r="7" fill="${dark?'#e6ebe4':paper}"/><circle cx="410" cy="91" r="4" fill="#0b0e10"/>`:`<path d="M399 93q9 7 18 0" stroke="#dfe6df" stroke-width="3" fill="none" stroke-linecap="round"/>`}</g>`;
+  const finds=good?DEALS.map((d,i)=>`<g class="find" data-id="${d.id}" transform="translate(${340+at[i][0]} ${360+at[i][1]})"><circle class="glow" r="46" fill="${sh}" opacity=".3"/><g transform="scale(1.350)">${SHINY[d.thing](P)}</g></g>`).join(''):'';
+  const notes=good?`<path class="lead" d="M186 338C160 300 140 292 118 290"/><text x="4" y="276">a gem, ${DEALS[0].off}% off</text>
+   <path class="lead" d="M602 76C606 60 610 54 618 46"/><text x="552" y="36">very pleased</text>`
+   :`<path class="lead" d="M452 232C480 196 494 184 512 180"/><text x="520" y="186">asleep</text>`;
+  $('#plate').innerHTML=`<h1>${good?'Three good finds today':'Nothing worth buying today'}</h1><p class="hand">${good?'24 December, clear skies':'24 December. Your wallet is safe.'}</p>
+   <svg viewBox="0 0 700 560" role="img" aria-label="${good?'A magpie standing over its nest, which holds a gem, a key and a ring':'A magpie dozing over an empty nest'}">
+   ${good?bird:''}<g transform="translate(340 360)">${N.back}</g>${good?'':bird}${finds}<g transform="translate(340 360)">${N.front}</g>${notes}</svg>`;
+  const row=d=>`<li data-id="${d.id}" class="${d.score<60?'wait':''}"><img src="${COVER[d.id]}" alt=""><div><h3><a href="#">${d.name}</a></h3><p>${d.why}</p><p class="fine">${d.off}% off at ${d.store}</p></div><div class="price"><b>${d.now}</b><s>${d.was}</s><br><span class="stamp">${d.word}, ${d.score}</span></div></li>`;
+  $('#notes').innerHTML=`<h2>${good?'Worth picking up':'Closest to a good price'}</h2><ul class="obs">${good?DEALS.map(row).join(''):row(NEAR)}</ul>
+   <h2>You might also like</h2><ul class="obs">${PICKS.slice(0,good?2:3).map(p=>`<li class="${p.act=='Buy now'?'':'wait'}"><img src="${COVER[p.id]}" alt=""><div><h3><a href="#">${p.name}</a></h3><p>${p.why}</p><p class="fine">Maybe not: ${p.but}</p></div><div class="price"><b>${p.price}</b><span class="stamp">${p.act}</span></div></li>`).join('')}</ul>
+   <div class="purse"><b>${LEFT}</b><span>left of your ${BUDGET} for December</span></div><p class="fine">${NOTE}</p>`;
+}
+link(document.body);preview(draw);
+}
+</script></body></html>
