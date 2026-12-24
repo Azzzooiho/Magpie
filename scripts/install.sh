@@ -40,19 +40,6 @@ PY
   printf '\nMAGPIE_PORT=%s\n' "$PORT" >> "$DATA_DIR/.env"
 fi
 
-if grep -q '^STEAM_API_KEY=[[:space:]]*$' "$DATA_DIR/.env" && can_ask; then
-  say ""
-  say "Magpie needs a free Steam key. Get one at https://steamcommunity.com/dev/apikey"
-  ask KEY "Paste it here, or press Enter to do it later: "
-  KEY="$(printf '%s' "$KEY" | tr -d '[:space:]')"
-  if [[ "$KEY" =~ ^[0-9A-Fa-f]{32}$ ]]; then
-    sed -i "s/^STEAM_API_KEY=.*/STEAM_API_KEY=$KEY/" "$DATA_DIR/.env"
-    say "Key saved."
-  elif [ -n "$KEY" ]; then
-    say "That doesn't look like a Steam key (32 letters and digits), so it wasn't saved."
-  fi
-fi
-
 say "Installing the app…"
 build_release "$SOURCE"
 ln -sfn "$RELEASE" "$HOME_DIR/current"
@@ -71,4 +58,4 @@ fi
 
 say ""
 say "Installed. Open http://$(hostname -I 2>/dev/null | awk '{print $1}'):$(port) on your network."
-say "Your keys go in $DATA_DIR/.env. After changing it: sudo systemctl restart $SERVICE"
+say "It will guide you through the rest."

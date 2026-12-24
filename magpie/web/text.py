@@ -79,3 +79,21 @@ def month(name: str) -> str:
     """"2026-12" in words."""
     year, number = name.split("-")
     return t("time.month", month=t(f"month.{int(number)}"), year=year)
+
+
+def until(moment: int | None, now: float | None = None) -> str:
+    """How long until a future moment, roughly."""
+    seconds = int((moment or 0) - (now if now is not None else time.time()))
+    if seconds < 60:
+        return t("time.soon")
+    for size, unit in ((86400, "days"), (3600, "hours"), (60, "minutes")):
+        if seconds >= size:
+            return t(f"time.in_{unit}", n=round(seconds / size))
+    return t("time.soon")
+
+
+def say(key: str, args: dict) -> str:
+    """A message kept in the database, in words. Sources are kept by their short name."""
+    if "source" in args:
+        args = {**args, "source": t(f"source.{args['source']}")}
+    return t(key, **args)

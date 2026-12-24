@@ -8,6 +8,7 @@ DEFAULTS = {
     "address": "", "use_discord": "1", "use_ntfy": "1",
     "quiet_from": "22", "quiet_to": "8", "daily_limit": "5", "digest_hour": "18",
     "show_adult": "0",
+    "setup": "done",  # or the step to continue at; accounts from before the guided setup have done it
     "accept_library_drop": "", "accept_wishlist_drop": "",
 }
 

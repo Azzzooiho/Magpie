@@ -1,6 +1,6 @@
 # Progress
 
-**Status:** milestone 6 (Budget) built, waiting for the owner's review.
+**Status:** milestone 7 (Finish) built, waiting for the owner's review.
 
 ## Done
 - **1. Foundations** (approved): data sources checked, database, login, Steam sync, "Needs a look", games
@@ -17,22 +17,27 @@
 - **5. Recommendations** (approved): catalogue of about 11,000 games, ten picks with a reason, a "maybe not" and advice,
   feedback with undo, moods, filters, blocked tags, adult games hidden, picks on Home, hidden-game test.
 
-- **6. Budget:** monthly amount, purchases in two taps with undo, "Best use of my budget", what's left on Home and
+- **6. Budget** (approved): monthly amount, purchases in two taps with undo, "Best use of my budget", what's left on Home and
   game pages, a remark when several similar games are still unplayed.
 
-## Measured in milestone 6 (development machine)
-- Memory: 61 MB idle after a start, 92 MB after heavy browsing, 94 MB at the highest.
+- **7. Finish:** guided setup in six checked steps that can be skipped and resumed, keys and alert addresses entered in
+  the browser, Health page, Docker Compose, guides for Docker, Tailscale and reverse proxies.
+
+## Measured in milestone 7 (development machine)
+- Memory: 61 MB idle after a start, 87 MB after heavy browsing, 93 MB at the highest.
 - Disk: program 30 MB, database 9 MB with the full catalogue, covers a few MB (capped at 150 MB).
-- The Budget page opens in 0.3 seconds.
+- With Docker: the image is 226 MB.
 
 ## Next
-1. **Owner:** review milestone 6.
-2. Milestone 7: Docker Compose, first-run setup, Health page, Tailscale and reverse proxy guides.
+1. **Owner:** review milestone 7.
+2. Milestone 8: the optional AI helper.
 
 ## Known problems
 - Discord has not been tried with a real webhook. **Owner:** press "Send a test" once it is set up.
 - CheapShark's store links are blocked from the development machine. **Owner: please try one from home.**
 - Taste rests on six well-played games, so it is a first impression. Favourites and corrections improve it.
+- The Tailscale steps come from Tailscale's own command help, but were not tried on a real Tailscale network.
+- The Caddy example was not tried. The nginx example and Docker were.
 
 ## Approvals given
 - 2026-12-24: network access to Steam, CheapShark and Steam's image site while developing.
@@ -43,3 +48,4 @@
 - 2026-12-24: milestone 3. The app was installed on the owner's server and starts through systemd.
 - 2026-12-24: milestone 4.
 - 2026-12-24: milestone 5.
+- 2026-12-24: milestone 6.

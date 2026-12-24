@@ -29,6 +29,18 @@ class SteamWeb:
     def __init__(self, http: PoliteClient, key: str):
         self._http, self._key = http, key
 
+    @property
+    def ready(self) -> bool:
+        return bool(self._key)
+
+    def use(self, key: str) -> None:
+        """Swap the key without a restart."""
+        self._key = key
+
+    def check(self) -> None:
+        """Raises SourceError unless Steam accepts the key. Asks about Steam's own example profile."""
+        self._get("ISteamUser/GetPlayerSummaries/v2", steamids="76561197960435530")
+
     def _get(self, method: str, **params):
         if not self._key:
             raise SourceError(NAME, "no_key")

@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}{% import "_pick.html" as p_ with context %}
+{% block title %}{{ t('setup.title') }}{% endblock %}
+{% block sky %}<h1>{{ t('setup.step.' ~ step) }}</h1>{% endblock %}
+{% block body %}
+<nav class="moods steps" aria-label="{{ t('setup.title') }}"><span class="hint">1. {{ t('setup.short.1') }}</span>{% for n in range(2, steps + 1) %}<a href="/setup/{{ n }}"{% if n == step %} aria-current="step"{% endif %}>{{ n }}. {{ t('setup.short.' ~ n) }}</a>{% endfor %}</nav>
+<section class="setup">
+{% if step == 2 %}
+  <p>{{ t('setup.key_why') }}</p>
+  <ol><li><a href="https://steamcommunity.com/dev/apikey" rel="noreferrer" target="_blank">{{ t('setup.key_open') }}</a> {{ t('setup.key_how') }}</li><li>{{ t('setup.key_copy') }}</li></ol>
+  {{ m.problem(problem) }}
+  <form method="post" action="/setup/2"><label for="key">{{ t('keys.steam') }}</label><input id="key" name="key" type="password" autocomplete="off" spellcheck="false"{% if not has_key %} required{% else %} aria-describedby="key-hint"{% endif %}>{% if has_key %}<p class="hint" id="key-hint">{{ t('setup.key_saved') }}</p>{% endif %}<div class="acts"><button>{{ t('setup.check') }}</button><a class="button quiet" href="/setup/3">{{ t('setup.skip') }}</a></div></form>
+{% elif step == 3 %}
+  <p>{{ t('setup.profile_why') }}</p>
+  {% if not has_key %}<p class="note warn">{{ t('setup.need_key') }} <a href="/setup/2">{{ t('setup.back_key') }}</a></p>{% endif %}
+  {% if good %}<p class="note good" role="status">{{ good }}</p><p><a class="button" href="/setup/4">{{ t('setup.next') }}</a></p>{% else %}
+  {{ m.problem(problem) }}{% if problem %}<p><a href="https://steamcommunity.com/my/edit/settings" rel="noreferrer" target="_blank">{{ t('sync.privacy_link') }}</a></p>{% endif %}
+  <form method="post" action="/setup/3">{{ m.field('profile', t('steam.label'), value=typed or steam_id, hint=t('steam.hint')) }}<div class="acts"><button>{{ t('setup.check') }}</button><a class="button quiet" href="/setup/4">{{ t('setup.skip') }}</a></div></form>{% endif %}
+{% elif step == 4 %}
+  <p>{{ t('settings.currency') }} {{ t('setup.country') }}</p>
+  {{ m.problem(problem) }}
+  <form method="post" action="/setup/4"><fieldset aria-describedby="stores-hint"><legend>{{ t('settings.stores') }}</legend><p class="hint" id="stores-hint">{{ t('settings.stores_hint') }}</p>{{ m.stores(all_stores, stores) }}</fieldset><div class="acts"><button>{{ t('setup.next') }}</button><a class="button quiet" href="/setup/5">{{ t('setup.skip') }}</a></div></form>
+{% elif step == 5 %}
+  <p>{{ t('setup.alerts_why') }}</p>
+  {% if sent %}<p class="note good" role="status">{{ t('setup.sent', channel=t('channel.' ~ tried)) }}</p><p><a class="button" href="/setup/6">{{ t('setup.arrived') }}</a></p>{% endif %}
+  {% for way in ['ntfy', 'discord'] %}<div class="card"><h2>{{ t('setup.' ~ way) }}</h2>
+  {% if tried == way %}{{ m.problem(problem) }}{% if problem and detail %}<details><summary>{{ t('error.details') }}</summary><p>{{ detail }}</p></details>{% endif %}{% endif %}
+  <ol>{% for n in [1, 2, 3] %}<li>{{ t('setup.' ~ way ~ n) }}</li>{% endfor %}</ol>
+  <form method="post" action="/setup/5"><input type="hidden" name="name" value="{{ way }}"><label for="url-{{ way }}">{{ t('keys.' ~ way) }}</label><input id="url-{{ way }}" name="url" type="{{ 'text' if way == 'ntfy' and way not in ready else 'password' }}" autocomplete="off" spellcheck="false" value="{{ typed if tried == way and typed and way == 'ntfy' else (topic if way == 'ntfy' and way not in ready else '') }}"{% if way in ready %} aria-describedby="hint-{{ way }}"{% endif %}>{% if way in ready %}<p class="hint" id="hint-{{ way }}">{{ t('setup.way_saved') }}</p>{% endif %}<button{% if sent %} class="quiet"{% endif %}>{{ t('setup.send') }}</button></form></div>{% endfor %}
+  <p><a class="button quiet" href="/setup/6">{{ t('setup.skip') }}</a></p>
+{% else %}{% include "_import.html" %}{% endif %}
+</section>
+{% if step < steps %}<p><a href="/">{{ t('setup.later') }}</a></p>{% endif %}
+{% endblock %}

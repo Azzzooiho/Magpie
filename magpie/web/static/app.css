@@ -134,3 +134,9 @@ summary{cursor:pointer;padding:.6rem 0}
 .wide-feather{width:min(100%,26rem);height:auto}.wide-feather .full{stroke:url(#glow)}.purse .pair input{max-width:9rem}
 .plan .pick{grid-template-rows:auto 1fr}.plan .do{grid-row:1/3;grid-column:3}.plan .pick>.acts{grid-column:2;display:block;margin-top:.3rem}
 @media(max-width:60rem){.plan .do{grid-row:auto;grid-column:2}}@media(max-width:40rem){.plan .do,.plan .pick>.acts{grid-column:1/-1}}
+
+/* --- setup and health --- */
+.setup{max-width:46rem}.setup ol{padding-left:1.3rem}.setup li{margin:.3rem 0}.steps a{font-size:.95rem;padding:.55rem .9rem}.setup form>.acts{margin-top:1rem}.setup form>.acts>*{margin:0}
+.nudge{position:relative;z-index:1;margin-top:0}.nudge+.finds{margin-top:1.5rem}.nudge+.finds h2{margin-top:0}
+.rows h3 .tag{font-weight:400;vertical-align:middle;margin-left:.4rem}.rows>li>div{flex:1 1 20rem}.rows>li>div p{margin:.25rem 0 0}.state.trouble,.state.wrong,.state.late{border-color:var(--bad);color:var(--bad)}
+.steps .hint{align-self:center;font-size:.95rem;padding-right:.3rem}

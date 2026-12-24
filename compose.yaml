@@ -1,0 +1,21 @@
+# An alternative to the install script. See docs/docker.md.
+services:
+  magpie:
+    build: .
+    image: magpie
+    container_name: magpie
+    restart: unless-stopped
+    ports:
+      - "6247:6247"        # change the first number to use another port
+    volumes:
+      - magpie-data:/data
+    environment:
+      TZ: ${TZ:-Etc/UTC}   # for quiet hours and the start of the month, such as America/New_York
+    mem_limit: 400m
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  magpie-data:
+    name: magpie-data

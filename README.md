@@ -3,7 +3,7 @@
 Magpie watches PC game prices for you and speaks up when a game you want is at a really good price.
 It runs on your own server, and your library, playtime and taste stay there.
 
-**Status:** in development, and not yet proven on a real server. [Progress and known problems](docs/PROGRESS.md)
+**Status:** working, and still being finished. [Progress and known problems](docs/PROGRESS.md)
 
 ## What it does
 
@@ -17,8 +17,7 @@ It runs on your own server, and your library, playtime and taste stay there.
 - **Minds your budget:** log a purchase in two taps, see what's left this month, and get the best set of deals
   that fits. [How it works](docs/budget.md)
 - **Sends alerts** to Discord or your phone, with quiet hours, a daily limit and one digest for smaller deals.
-
-Still to come: guided setup and a health page.
+- **Tells you how it's doing:** a Health page shows what ran, what's next and what needs a look.
 
 Magpie never buys anything. It only links to the store. Prices are for the United States, in US dollars.
 
@@ -30,13 +29,18 @@ curl -fsSL https://raw.githubusercontent.com/Azzzooiho/Magpie/HEAD/scripts/get.s
 
 If your server says `curl: command not found`, run `sudo apt-get install -y curl` first.
 
-It asks for a free [Steam Web API key](https://steamcommunity.com/dev/apikey), then shows the address to open,
-usually `http://YOUR-SERVER:6247`. If that port is taken, it picks the next free one.
+When it finishes, it shows the address to open, usually `http://YOUR-SERVER:6247`. If that port is taken, it picks
+the next free one.
 
-Create your account there and add your Steam profile in Settings. On Steam, "My profile" and "Game details"
-must be Public in your privacy settings.
+Open that address and Magpie guides you through the rest: your account, a free
+[Steam Web API key](https://steamcommunity.com/dev/apikey), your Steam profile, your stores, and alerts on your phone
+or in Discord. Each step is checked for real. You can skip any of them and come back later.
 
-To change the key or the port later, edit `/var/lib/magpie/.env` and restart:
+On Steam, "My profile" and "Game details" must be Public in your privacy settings.
+
+Prefer Docker? See [Running Magpie with Docker](docs/docker.md).
+
+You can change everything later in Settings, except the port. For that, edit `/var/lib/magpie/.env` and restart:
 
 ```bash
 sudo nano /var/lib/magpie/.env
@@ -46,17 +50,10 @@ sudo nano /var/lib/magpie/.env
 sudo systemctl restart magpie
 ```
 
-## Get alerts on your phone or in Discord
+## Use it away from home
 
-Add one or both of these to `/var/lib/magpie/.env`, then restart Magpie with `sudo systemctl restart magpie`:
-
-| For | Line to add | Where it comes from |
-|---|---|---|
-| Discord | `DISCORD_WEBHOOK_URL=` | Channel settings > Integrations > Webhooks > New webhook > Copy webhook URL |
-| Phone | `NTFY_URL=https://ntfy.sh/your-topic` | Install the ntfy app and subscribe to a topic name nobody could guess |
-
-Anyone who knows an ntfy topic name can read it, so make it long and random. Then open Settings > Alerts and
-press "Send a test". The first alerts can cover sales that are already running.
+Magpie only answers on your home network and on Tailscale. [Reaching Magpie from outside](docs/remote-access.md)
+explains Tailscale, which is the easy way, and using your own domain.
 
 ## Look after it
 
@@ -74,9 +71,7 @@ Running the install command again also updates Magpie.
 Backups are saved in `/var/lib/magpie/backups`. They hold your data but not your keys.
 Copy them to another machine now and then.
 
-Magpie only answers on your home network and Tailscale.
-
-If something looks wrong, this shows its latest messages:
+If something looks wrong, open **Settings > Health** first. If Magpie won't open at all, this shows its latest messages:
 
 ```bash
 sudo journalctl -u magpie -n 50

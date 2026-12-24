@@ -65,6 +65,10 @@ class Worker:
         if self._thread:
             self._thread.join(timeout=25)
 
+    @property
+    def alive(self) -> bool:
+        return bool(self._thread and self._thread.is_alive())
+
     def run_soon(self, name: str) -> None:
         conn = self._db()
         try:

@@ -1,8 +1,11 @@
 """The web app: wiring, security checks and pages."""
 import json
+import re
+import secrets
 import sqlite3
 import time
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from pathlib import Path
 from typing import Annotated
 from urllib.parse import parse_qsl, urlencode, urlsplit
@@ -15,10 +18,10 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from magpie import db as database
-from magpie.config import PRODUCT_NAME, Config
+from magpie.config import PRODUCT_NAME, VERSION, Config, write_env_file
 from magpie.alerts import channels as alert_channels
 from magpie.alerts.base import Message, NotSent
-from magpie.core import alerts, budget, catalogue, deals, games, matching, picks, settings, taste, watch
+from magpie.core import alerts, budget, catalogue, deals, games, health, matching, picks, settings, taste, watch
 from magpie.core.prices import ask_recheck, interval, run_prices
 from magpie.core.money import Money
 from magpie.core.sync import SyncReport, run_sync
@@ -39,6 +42,8 @@ CSP = (
 
 
 CHECK_HOURS = (3, 6, 12, 24)
+SETUP_STEPS = 6  # account, key, profile, stores, alerts, first import
+SOURCES = ("steam_web", "steam_store", "cheapshark")
 FILTER_KEYS = ("mood", "genre", "most", "players", "controller", "linux", "since")
 
 
@@ -64,6 +69,7 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
     shops = [store, CheapShark(http)]
     covers = Covers(config.cover_dir, transport)
     ways = alert_channels(config, transport)
+    keys = config  # replaced when a key is changed in the browser
 
     def sync_job(conn: sqlite3.Connection, now: int) -> SyncReport:
         report = SyncReport("stopped", "sync.no_profile")
@@ -139,11 +145,12 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
         telemetry={"auto_configure": False, "tracing": False, "metrics": False,
                    "logs": False, "operation_spans": False},
     )
-    app.state.worker, app.state.open_db = worker, open_db
+    app.state.worker, app.state.open_db, app.state.env_file = worker, open_db, config.keys_file
     templates = Jinja2Templates(directory=str(HERE / "templates"))
     templates.env.globals.update(
         t=text.t, ago=text.ago, playtime=text.playtime, day=text.day, rough_day=text.rough_day, app_name=PRODUCT_NAME,
-        every_store=watch.ALL_STORES, today=lambda: time.strftime("%Y-%m-%d"), month=text.month
+        every_store=watch.ALL_STORES, today=lambda: time.strftime("%Y-%m-%d"), month=text.month,
+        until=text.until, say=text.say
     )
 
     # --- security -----------------------------------------------------------------------------
@@ -214,8 +221,8 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
         return templates.TemplateResponse(
             request, template, {"look": look if look in ("light", "dark") else "", **context}, status_code=status)
 
-    def signed_in(token: str) -> RedirectResponse:
-        reply = RedirectResponse("/", 303)
+    def signed_in(token: str, to: str = "/") -> RedirectResponse:
+        reply = RedirectResponse(to, 303)
         reply.set_cookie(auth.COOKIE, token, max_age=auth.SESSION_LIFE, httponly=True,
                          samesite="lax", secure=config.secure_cookie)
         return reply
@@ -260,8 +267,9 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
             user_id = conn.execute(
                 "INSERT INTO users (name, password_hash, created_at) VALUES (?, ?, ?)", (name, hashed, now)
             ).lastrowid
+            settings.put(conn, user_id, "setup", "2")
             token = auth.new_session(conn, user_id, now)
-        return signed_in(token)
+        return signed_in(token, "/setup")
 
     @app.get("/login")
     def login_form(request: Request, conn: Db):
@@ -298,9 +306,7 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
         state = {"busy": busy, "next": job["next_run"] if job else None, "last": last, "good": good, "message": "", "shrank": "", "now": 0}
         if last:
             args = json.loads(last["message_args"])
-            if "source" in args:
-                args["source"] = text.t(f"source.{args['source']}")
-            state["message"] = text.t(last["message_key"], **args)
+            state["message"] = text.say(last["message_key"], args)
             if last["message_key"].endswith("_shrank"):
                 state["shrank"], state["now"] = last["message_key"].split(".")[1], args["now"]
         return state
@@ -323,7 +329,8 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
         return page(request, "home.html", user=user, here="home", scene=picture, deals=good[:scene.MOST],
                     more=len(good) - scene.MOST, near=on_sale[0] if on_sale and not good else None,
                     picks=picks.pick(conn, user["id"], now, limit=3), others=len(on_sale) - len(good), checked=checked, prices=prices,
-                    budget=budget.state(conn, user["id"], now),
+                    budget=budget.state(conn, user["id"], now), setup=settings.get(conn, user["id"], "setup"),
+                    trouble=health_of(conn, user, now)["trouble"],
                     steam_id=steam_id, sync=sync, old=checked < now - scene.CERTAIN_FOR,
                     sync_trouble=sync["busy"] or not sync["last"] or sync["last"]["outcome"] != "ok",
                     needs=needs_count(conn, user["id"]))
@@ -745,16 +752,9 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
 
     @app.post("/alerts/test")
     def alerts_test(request: Request, conn: Db, user: User, channel: Annotated[str, Form()]):
-        way = next((w for w in ways if w.name == channel and not w.problem()), None)
-        if not way:
-            raise HTTPException(404)
-        try:
-            way.send(Message(text.t("alert.test.title"), text.t("alert.test.body")))
-        except NotSent as exc:
-            return settings_page(request, conn, user, 502, tested=channel,
-                                 test_problem=text.t(f"send.{exc.code}", channel=text.t(f"channel.{channel}")),
-                                 test_detail=exc.detail)
-        return settings_page(request, conn, user, tested=channel)
+        problem, detail = send_test(channel)
+        return settings_page(request, conn, user, 502 if problem else 200, tested=channel, test_problem=problem,
+                             test_detail=detail)
 
     @app.post("/settings/alerts")
     def settings_alerts(request: Request, conn: Db, user: User, address: Annotated[str, Form()] = "",
@@ -823,7 +823,7 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
 
     def settings_page(request, conn, user, status=200, **more):
         return page(request, "settings.html", status, user=user, here="settings",
-                    has_key=bool(config.steam_api_key), needs=needs_count(conn, user["id"]),
+                    has_key=steam.ready, needs=needs_count(conn, user["id"]),
                     steam_id=settings.get(conn, user["id"], "steam_id"),
                     steam_name=settings.get(conn, user["id"], "steam_name"), all_stores=watch.ALL_STORES,
                     stores=watch.usual_stores(conn, user["id"]), hours=CHECK_HOURS,
@@ -839,36 +839,218 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
 
     @app.post("/settings/steam")
     def settings_steam(request: Request, conn: Db, user: User, profile: Annotated[str, Form()]):
+        good, problem, saved = save_profile(conn, user, profile)
+        return settings_page(request, conn, user, 200 if saved else 400, steam_good=good, steam_problem=problem,
+                             **({} if saved else {"typed": profile}))
+
+    def save_profile(conn, user, typed: str) -> tuple[str, str, bool]:
+        """Check the profile with Steam and keep it. Returns (good news, problem, whether it was saved)."""
         try:
-            found = steam.find_profile(profile[:200])
-            visible = found.is_public and steam.owned(found.steam_id) is not None
+            found = steam.find_profile(typed[:200])
+            owned = steam.owned(found.steam_id) if found.is_public else None
         except SourceError as exc:
-            return settings_page(request, conn, user, 400, typed=profile, steam_problem=explain(exc))
+            return "", explain(exc), False
         with database.transaction(conn):
             settings.put(conn, user["id"], "steam_id", found.steam_id)
             settings.put(conn, user["id"], "steam_name", found.name)
         worker.run_soon("sync")
-        if visible:
-            return settings_page(request, conn, user, steam_good=text.t("steam.good", name=found.name))
-        key = "sync.library_hidden" if found.is_public else "sync.private_profile"
-        return settings_page(request, conn, user, steam_problem=text.t(key))
+        if owned is not None:
+            return text.t("steam.good", name=found.name, n=len(owned)), "", True
+        return "", text.t("sync.library_hidden" if found.is_public else "sync.private_profile"), True
+
+    # --- keys ---------------------------------------------------------------------------------
+
+    def save_keys(**changes: str) -> str:
+        """Write to .env and use the new values at once. Returns a problem, or ""."""
+        names = {"steam_api_key": "STEAM_API_KEY", "discord_url": "DISCORD_WEBHOOK_URL",
+                 "ntfy_url": "NTFY_URL", "ntfy_token": "NTFY_TOKEN"}
+        if any(names[k] in config.fixed for k in changes):
+            return text.t("keys.fixed")
+        try:
+            write_env_file(config.keys_file, {names[k]: v for k, v in changes.items()})
+        except OSError:
+            return text.t("keys.not_saved")
+        nonlocal keys
+        keys = replace(keys, **changes)
+        steam.use(keys.steam_api_key)
+        ways[:] = alert_channels(keys, transport)
+        return ""
+
+    def check_steam_key(typed: str) -> str:
+        """Try a key with Steam and keep it only if it works. Empty: check the one already saved."""
+        typed = typed.strip()
+        if typed and not re.fullmatch(r"[0-9A-Fa-f]{32}", typed):
+            return text.t("keys.bad_steam")
+        try:
+            (SteamWeb(http, typed) if typed else steam).check()
+        except SourceError as exc:
+            return text.t("keys.refused") if exc.code == "refused" else explain(exc)
+        return save_keys(steam_api_key=typed) if typed else ""
+
+    def save_way(name: str, url: str, token: str) -> str:
+        """An address for alerts. Only kept if it looks right."""
+        url, token = url.strip().rstrip("/"), token.strip()
+        try:
+            wrong = (any(c.isspace() or c in "\"'" for c in url + token) or not url.isprintable() or not token.isprintable()
+                     or next(w for w in alert_channels(replace(keys, discord_url=url, ntfy_url=url), transport)
+                             if w.name == name).problem())
+        except ValueError:  # an address so odd it can't be taken apart
+            wrong = True
+        if wrong:
+            return text.t(f"keys.bad_{name}")
+        if problem := save_keys(**({"discord_url": url} if name == "discord" else {"ntfy_url": url, "ntfy_token": token})):
+            return problem
+        return ""
+
+    def send_test(name: str) -> tuple[str, str]:
+        """Returns (problem, technical detail)."""
+        way = next((w for w in ways if w.name == name and not w.problem()), None)
+        if not way:
+            raise HTTPException(404)
+        try:
+            way.send(Message(text.t("alert.test.title"), text.t("alert.test.body")))
+        except NotSent as exc:
+            return text.t(f"send.{exc.code}", channel=text.t(f"channel.{name}")), exc.detail
+        return "", ""
+
+    @app.post("/settings/key")
+    def settings_key(request: Request, conn: Db, user: User, key: Annotated[str, Form()] = ""):
+        problem = check_steam_key(key)
+        if not problem:
+            worker.run_soon("sync")
+        return settings_page(request, conn, user, 400 if problem else 200, key_problem=problem, key_good=not problem)
+
+    @app.post("/settings/way")
+    def settings_way(request: Request, conn: Db, user: User, name: Annotated[str, Form()],
+                     url: Annotated[str, Form()] = "", token: Annotated[str, Form()] = "",
+                     remove: Annotated[bool, Form()] = False):
+        if name not in [w.name for w in ways]:
+            raise HTTPException(404)
+        if remove:
+            problem = save_keys(**({"discord_url": ""} if name == "discord" else {"ntfy_url": "", "ntfy_token": ""}))
+        else:
+            problem = save_way(name, url, token)
+        if not problem and not remove:
+            settings.put(conn, user["id"], f"use_{name}", "1")
+        return settings_page(request, conn, user, 400 if problem else 200, way_problem=problem, way=name,
+                             way_saved=not problem and not remove)
+
+    # --- first-run setup ----------------------------------------------------------------------
+
+    def setup_page(request, conn, user, step: int, status: int = 200, **more):
+        now = int(time.time())
+        extra: dict = {}
+        if step == 4:
+            extra = {"all_stores": watch.ALL_STORES, "stores": watch.usual_stores(conn, user["id"])}
+        elif step == 5:
+            extra = {"ready": [w.name for w in ways if not w.problem()],
+                     "topic": f"https://ntfy.sh/{PRODUCT_NAME.lower()}-{secrets.token_hex(8)}"}
+        elif step == 6:
+            on_sale = [(w, v) for w, v in judged(conn, user, "score") if w.best and w.best.discount]
+            extra = {"jobs": [(n, job_state(conn, n)) for n in ("sync", "prices", "taste", "catalogue")],
+                     "deals": on_sale[:3], "picks": picks.pick(conn, user["id"], now, limit=3),
+                     "known": taste.load(conn, user["id"]).known, "watching": len(watch.overview(conn, user["id"], now)),
+                     "owned": conn.execute("SELECT count(DISTINCT game_id) FROM library WHERE user_id = ?",
+                                           (user["id"],)).fetchone()[0]}
+            extra["busy"] = any(s["busy"] for n, s in extra["jobs"] if n != "catalogue" or not extra["picks"])
+        return page(request, "setup.html", status, user=user, here="setup", step=step, steps=SETUP_STEPS,
+                    has_key=steam.ready, steam_id=settings.get(conn, user["id"], "steam_id"),
+                    steam_name=settings.get(conn, user["id"], "steam_name"), **extra, **more)
+
+    @app.get("/setup")
+    def setup_resume(conn: Db, user: User):
+        step = settings.get(conn, user["id"], "setup")
+        return RedirectResponse(f"/setup/{step if step.isdigit() else 2}", 303)
+
+    @app.get("/setup/{step}")
+    def setup_view(request: Request, conn: Db, user: User, step: int):
+        if not 2 <= step <= SETUP_STEPS:
+            raise HTTPException(404)
+        if settings.get(conn, user["id"], "setup") != "done":
+            settings.put(conn, user["id"], "setup", str(step))  # come back here after a break
+        address_from(request, conn, user)
+        return setup_page(request, conn, user, step)
+
+    @app.post("/setup/{step}")
+    def setup_save(request: Request, conn: Db, user: User, step: int, key: Annotated[str, Form()] = "",
+                   profile: Annotated[str, Form()] = "", stores: Annotated[list[str], Form()] = [],  # noqa: B006 - read only
+                   name: Annotated[str, Form()] = "", url: Annotated[str, Form()] = "",
+                   token: Annotated[str, Form()] = ""):
+        onwards = RedirectResponse(f"/setup/{step + 1}", 303)
+        if step == 2:
+            problem = check_steam_key(key)
+            return setup_page(request, conn, user, 2, 400, problem=problem) if problem else onwards
+        if step == 3:
+            good, problem, saved = save_profile(conn, user, profile)
+            return setup_page(request, conn, user, 3, 400 if problem else 200, good=good, problem=problem, typed=profile)
+        if step == 4:
+            if not save_stores(conn, user, stores):
+                return setup_page(request, conn, user, 4, 400, problem=text.t("settings.need_store"))
+            worker.run_soon("prices")
+            return onwards
+        if step == 5:
+            if name not in [w.name for w in ways]:
+                raise HTTPException(404)
+            problem, detail = save_way(name, url, token) if url.strip() else "", ""
+            if not url.strip() and next(w for w in ways if w.name == name).problem():
+                problem = text.t(f"keys.bad_{name}")
+            if not problem:
+                settings.put(conn, user["id"], f"use_{name}", "1")
+                problem, detail = send_test(name)
+            return setup_page(request, conn, user, 5, 400 if problem else 200, problem=problem, detail=detail,
+                              tried=name, sent=not problem, typed=url if problem else "")
+        if step == SETUP_STEPS:
+            settings.put(conn, user["id"], "setup", "done")
+            return RedirectResponse("/", 303)
+        raise HTTPException(404)
+
+    # --- health -------------------------------------------------------------------------------
+
+    def health_of(conn, user, now: int) -> dict:
+        jobs = health.jobs(conn, list(worker.jobs), now)
+        sources = health.sources(conn, list(SOURCES), now)
+        sending = health.ways(conn, user["id"], [
+            (w.name, w.problem(), settings.get(conn, user["id"], f"use_{w.name}") == "1") for w in ways])
+        alive = worker.alive or not config.run_worker
+        return {"jobs": jobs, "sources": sources, "sending": sending, "alive": alive,
+                "trouble": health.trouble(jobs, sources, sending, alive)}
+
+    @app.get("/health")
+    def health_page(request: Request, conn: Db, user: User):
+        now = int(time.time())
+        return page(request, "health.html", user=user, here="settings", version=VERSION, memory=health.memory_mb(),
+                    disk=health.database_mb(config.db_path), backup=health.last_backup(config.backup_dir),
+                    needs=needs_count(conn, user["id"]), **health_of(conn, user, now))
+
+    @app.post("/health/run")
+    def health_run(conn: Db, user: User, job: Annotated[str, Form()]):
+        if job not in worker.jobs:
+            raise HTTPException(404)
+        if job == "prices":
+            ask_recheck(conn, int(time.time()))
+        worker.run_soon(job)
+        return RedirectResponse(f"/health#{job}", 303)
 
     @app.post("/settings/prices")
     def settings_prices(request: Request, conn: Db, user: User, target_percent: Annotated[int, Form()],
                         min_discount: Annotated[int, Form()], check_hours: Annotated[int, Form()],
                         stores: Annotated[list[str], Form()] = []):  # noqa: B006 - read only
-        chosen = frozenset(stores) & frozenset(watch.ALL_STORES)
-        if not chosen:
+        if not save_stores(conn, user, stores):
             return settings_page(request, conn, user, 400, prices_problem=text.t("settings.need_store"))
         with database.transaction(conn):
-            # "Every store" is saved as such, so a store added by an update is included.
-            everything = chosen == frozenset(watch.ALL_STORES)
-            settings.put(conn, user["id"], "stores", "" if everything else "|".join(sorted(chosen)))
             settings.put(conn, user["id"], "target_percent", str(min(max(target_percent, 5), 95)))
             settings.put(conn, user["id"], "min_discount", str(min(max(min_discount, 0), 95)))
             settings.put(conn, user["id"], "check_hours", str(check_hours if check_hours in CHECK_HOURS else 6))
         worker.reschedule("prices")
         return settings_page(request, conn, user, prices_saved=True)
+
+    def save_stores(conn, user, stores: list[str]) -> bool:
+        chosen = frozenset(stores) & frozenset(watch.ALL_STORES)
+        if chosen:
+            # "Every store" is saved as such, so a store added by an update is included.
+            everything = chosen == frozenset(watch.ALL_STORES)
+            settings.put(conn, user["id"], "stores", "" if everything else "|".join(sorted(chosen)))
+        return bool(chosen)
 
     @app.post("/settings/look")
     def settings_look(user: User, look: Annotated[str, Form()]):

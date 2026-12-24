@@ -95,7 +95,7 @@ class PoliteClient:
             now = int(self._clock())
             conn.execute(
                 "INSERT INTO source_status (source, last_ok) VALUES (?, ?) "
-                "ON CONFLICT(source) DO UPDATE SET last_ok = excluded.last_ok, blocked_until = NULL",
+                "ON CONFLICT(source) DO UPDATE SET last_ok = excluded.last_ok, blocked_until = NULL, last_error = ''",
                 (source, now),
             )
             if ttl:

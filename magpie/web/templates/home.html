@@ -9,6 +9,7 @@
 {% macro deal(w, v) %}<li class="deal {{ v.score.word }}" data-id="{{ w.game.id }}">{{ m.cover(w.game) }}<div class="in">
   <h3><a href="/games/{{ w.game.id }}">{{ w.game.title }}</a></h3>{{ m.price(w) }}{{ m.badge(v) }}<p>{{ t(v.score.reason[0], **v.score.reason[1]) }}</p></div></li>{% endmacro %}
 {% block body %}
+{% if setup != 'done' %}<p class="note nudge">{{ t('setup.unfinished') }} <a href="/setup">{{ t('setup.resume') }}</a></p>{% elif trouble %}<p class="note nudge">{{ t('health.nudge', n=trouble) }} <a href="/health">{{ t('health.see') }}</a></p>{% endif %}
 {% if deals %}<section class="finds" aria-label="{{ t('home.deals') }}"><ul class="cards n{{ deals|length }}">{% for w, v in deals %}{{ deal(w, v) }}{% endfor %}</ul></section>
 {% elif near %}<section class="finds"><h2>{{ t('home.near') }}</h2><ul class="cards n1">{{ deal(*near) }}</ul></section>{% endif %}
 {% if picks %}<section><h2>{{ t('home.picks') }}</h2>

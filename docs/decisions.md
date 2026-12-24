@@ -48,3 +48,8 @@
 | 2026-12-24 | "Best use of my budget" suggests five games at most | Without a limit it would fill up on cheap games nobody has time to play. |
 | 2026-12-24 | Budget opens from Home, not from the menu | A sixth menu item doesn't fit on a phone. |
 | 2026-12-24 | Logging a purchase moves the game to your games | One action instead of two, and its alerts stop at once. |
+| 2026-12-24 | Keys typed in the browser are saved in `.env` on the server, and never shown again | One place for keys, no restart needed, and no terminal. A key is only kept if Steam accepts it. |
+| 2026-12-24 | Setup suggests a random ntfy topic | Anyone who knows a topic can read it, so a guessable one would leak your alerts. |
+| 2026-12-24 | The installer no longer asks for the Steam key | The guided setup asks for it, explains it and checks it. |
+| 2026-12-24 | Accounts from before the guided setup count as set up | An update shouldn't send anyone back to the start. It can be opened from Settings. |
+| 2026-12-24 | Health opens from Settings, and Home mentions it only when something needs a look | A sixth menu item doesn't fit on a phone, and good news needs no space. |
