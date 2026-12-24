@@ -14,9 +14,11 @@ It runs on your own server, and your library, playtime and taste stay there.
 - **Learns your taste** from what you play, and lets you correct it.
 - **Recommends games** you're likely to enjoy, each with a reason, a "maybe not" and advice to buy or wait.
   [How the picks work](docs/recommendations.md)
+- **Minds your budget:** log a purchase in two taps, see what's left this month, and get the best set of deals
+  that fits. [How it works](docs/budget.md)
 - **Sends alerts** to Discord or your phone, with quiet hours, a daily limit and one digest for smaller deals.
 
-Still to come: a monthly budget and guided setup.
+Still to come: guided setup and a health page.
 
 Magpie never buys anything. It only links to the store. Prices are for the United States, in US dollars.
 

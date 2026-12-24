@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% extends "base.html" %}{% import "_macros.html" as m with context %}{% import "_bought.html" as b_ with context %}
 {% block title %}{{ g.title }}{% endblock %}
 {% block sky %}<h1>{{ g.title }}</h1>{% endblock %}
 {% block body %}
@@ -13,6 +13,8 @@
     <details><summary>{{ t('score.how') }}</summary><table><thead><tr><th>{{ t('score.part') }}</th><th>{{ t('score.points') }}</th><th>{{ t('score.weight') }}</th></tr></thead><tbody>{% for name, weight, points in v.score.parts %}<tr><td>{{ t('score.' ~ name) }}</td><td>{{ points }}</td><td>{{ weight }}%</td></tr>{% endfor %}</tbody></table>
     <p class="hint">{% if fit %}{{ t('score.taste_wished' if w.watching and fit.percent < 70 else 'score.taste', n=fit.percent) }}{% else %}{{ t('score.taste_none') }}{% endif %}</p></details>{% endif %}{% endif %}
     {% if w.best %}<p><a class="button" href="{{ w.best.link }}" rel="noreferrer">{{ t('game.go', store=w.best.store) }}</a></p>{% endif %}
+    {% if not w.owned %}{% if similar %}<p class="hint">{{ t('similar.note', n=similar|length, some=similar[:3]|join(', ')) }}</p>{% endif %}
+    {{ b_.bought(w) }}{% if budget.amount %}<p class="hint"><a href="/budget">{{ b_.left(budget) }}</a></p>{% endif %}{% endif %}
     {% if not w.watching and not w.owned and app_id %}<form method="post" action="/watchlist/add"><input type="hidden" name="app_id" value="{{ app_id }}"><button>{{ t('game.watch') }}</button></form>{% endif %}
     {% if w.watching %}{% include "_prices.html" %}{% endif %}
   </div>

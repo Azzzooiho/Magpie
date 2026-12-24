@@ -73,3 +73,9 @@ def day(moment: int | None) -> str:
         return t("time.unknown")
     when = time.localtime(moment)
     return t("time.date", month=t(f"month.{when.tm_mon}"), day=when.tm_mday, year=when.tm_year)
+
+
+def month(name: str) -> str:
+    """"2026-12" in words."""
+    year, number = name.split("-")
+    return t("time.month", month=t(f"month.{int(number)}"), year=year)

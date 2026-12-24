@@ -1,8 +1,9 @@
-{% extends "base.html" %}{% import "_macros.html" as m with context %}{% import "_pick.html" as p_ with context %}
+{% extends "base.html" %}{% import "_macros.html" as m with context %}{% import "_pick.html" as p_ with context %}{% import "_bought.html" as b_ with context %}
 {% block title %}{{ t('nav.home') }}{% endblock %}
 {% block sky %}<div class="say">
 <h1>{% if not steam_id and scene.mood == 'empty' %}{{ t('home.connect.title') }}{% else %}{{ t('home.' ~ scene.mood ~ '.title', n=deals|length + (more if more > 0 else 0)) }}{% endif %}</h1>
 <p>{% if not steam_id and scene.mood == 'empty' %}{{ t('home.connect.body') }}{% elif scene.mood == 'good' %}{{ t('home.good.body' if deals|length > 1 else 'home.good.body_one', title=deals[0][0].game.title, why=t(deals[0][1].score.reason[0], **deals[0][1].score.reason[1])) }}{% if old %} {{ t('home.old', when=ago(checked)) }}{% endif %}{% else %}{{ t('home.' ~ scene.mood ~ '.body', when=ago(checked)) }}{% endif %}</p>
+{% if budget.amount %}<p class="left"><a href="/budget">{{ b_.left(budget) }}</a></p>{% endif %}
 {% if scene.mood == 'empty' %}<p><a class="button" href="{{ '/watchlist#add' if steam_id else '/settings#steam' }}">{{ t('home.empty.button' if steam_id else 'home.connect.button') }}</a></p>{% endif %}
 </div>{% endblock %}
 {% macro deal(w, v) %}<li class="deal {{ v.score.word }}" data-id="{{ w.game.id }}">{{ m.cover(w.game) }}<div class="in">
@@ -14,7 +15,7 @@
 <ul class="picks brief">{% for p in picks %}<li class="pick">{{ m.cover(p.w.game) }}<div class="tell"><h3><a href="/games/{{ p.game_id }}">{{ p.title }}</a></h3><p>{{ p_.why(p) }}</p><p class="hint">{{ p_.but(p) }}</p></div>{{ p_.price(p) }}</li>{% endfor %}</ul>
 <p><a href="/for-you">{{ t('home.more_picks') }}</a></p></section>{% endif %}
 {% if scene.mood != 'empty' %}<section class="after">
-  <p>{% if more > 0 %}<a href="/watchlist">{{ t('home.more', n=more) }}</a>{% elif others > (1 if near else 0) %}<a href="/watchlist">{{ t('home.others', n=others - (1 if near else 0)) }}</a>{% else %}<a href="/watchlist">{{ t('home.all') }}</a>{% endif %}<a href="/alerts">{{ t('alerts.title') }}</a></p>
+  <p>{% if more > 0 %}<a href="/watchlist">{{ t('home.more', n=more) }}</a>{% elif others > (1 if near else 0) %}<a href="/watchlist">{{ t('home.others', n=others - (1 if near else 0)) }}</a>{% else %}<a href="/watchlist">{{ t('home.all') }}</a>{% endif %}{% if not budget.amount %}<a href="/budget">{{ t('budget.set') }}</a>{% endif %}<a href="/alerts">{{ t('alerts.title') }}</a></p>
   {% include "_prices.html" %}
 </section>{% endif %}
 {% if steam_id and sync_trouble %}{% include "_sync.html" %}{% endif %}

@@ -126,3 +126,11 @@ summary{cursor:pointer;padding:.6rem 0}
 @media(max-width:60rem){.pick{grid-template-columns:11rem minmax(0,1fr)}.pick .do{grid-column:2}}
 @media(max-width:40rem){.pick{grid-template-columns:7rem minmax(0,1fr);gap:.4rem 1rem}.pick .do,.pick>.acts{grid-column:1/-1}.do{display:flex;flex-wrap:wrap;gap:0 .8rem;align-items:baseline}.do .hint{flex-basis:100%}.do .cost strong{font-size:1.25rem}.acts button{padding:.5rem .8rem}}
 @media(max-width:40rem){.pick>.acts{display:grid;grid-template-columns:1fr 1fr;margin-top:.3rem}.pick>.acts button{width:100%}}
+
+/* --- budget --- */
+.bought summary{list-style:none;padding:0;width:max-content}.bought summary::-webkit-details-marker{display:none}.bought .button{margin:.6rem 0 0}.pick .bought .button{margin:0}
+.bought form,.buy{display:flex;flex-wrap:wrap;gap:.2rem 1rem;align-items:end}.bought form>div,.buy>div{flex:1 1 9rem;max-width:16rem}
+.left a{color:inherit;font-weight:600;text-underline-offset:.2em}
+.wide-feather{width:min(100%,26rem);height:auto}.wide-feather .full{stroke:url(#glow)}.purse .pair input{max-width:9rem}
+.plan .pick{grid-template-rows:auto 1fr}.plan .do{grid-row:1/3;grid-column:3}.plan .pick>.acts{grid-column:2;display:block;margin-top:.3rem}
+@media(max-width:60rem){.plan .do{grid-row:auto;grid-column:2}}@media(max-width:40rem){.plan .do,.plan .pick>.acts{grid-column:1/-1}}

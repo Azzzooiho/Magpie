@@ -353,7 +353,9 @@ def _advise(conn, p: Pick, is_free: bool) -> None:
 # --- the one call the pages make ----------------------------------------------------------------------
 
 
-def pick(conn: sqlite3.Connection, user_id: int, now: int, f: Filters = Filters(), limit: int = 10) -> list[Pick]:
+def pick(conn: sqlite3.Connection, user_id: int, now: int, f: Filters = Filters(), limit: int = 10,
+         remember: bool = True) -> list[Pick]:
+    """`remember=False`: only thinking about them, so they don't count as shown."""
     refresh_fits(conn, user_id)
     profile = taste.load(conn, user_id)
     if not profile.known:
@@ -368,7 +370,7 @@ def pick(conn: sqlite3.Connection, user_id: int, now: int, f: Filters = Filters(
                  r["review_percent"], r["review_total"], c.because, not set(c.because) & profile.only_picked,
                  _shared(c, profile, names), _downside(c, profile, names, now))
         with transaction(conn):
-            p.game_id = _shown(conn, user_id, r, now)
+            p.game_id = _shown(conn, user_id, r, now, remember)
         p.w = watch.load(conn, user_id, p.game_id, now)
         p.v = deals.judge(conn, user_id, p.w, now, fit=taste.Fit(c.fit, c.because))
         p.answer = answers.get(p.game_id, "")
@@ -377,7 +379,7 @@ def pick(conn: sqlite3.Connection, user_id: int, now: int, f: Filters = Filters(
     return picks
 
 
-def _shown(conn, user_id: int, r: sqlite3.Row, now: int) -> int:
+def _shown(conn, user_id: int, r: sqlite3.Row, now: int, remember: bool) -> int:
     """Give a pick its own game page and remember it was shown, so its price gets a proper check."""
     game_id = games.find_by_app(conn, r["app_id"])
     if game_id is None:
@@ -390,6 +392,8 @@ def _shown(conn, user_id: int, r: sqlite3.Row, now: int) -> int:
             r["app_id"], "Steam", Money(r["minor"], r["currency"]),
             Money(r["regular_minor"], r["currency"]) if r["regular_minor"] is not None else None,
             f"https://store.steampowered.com/app/{r['app_id']}/", r["ends_at"]),)), r["fetched_at"])
+    if not remember:
+        return game_id
     conn.execute(
         "INSERT INTO pick_seen VALUES (:u, :g, :now, :now) ON CONFLICT DO UPDATE SET "
         "first_at = CASE WHEN last_at < :now - :rest THEN :now ELSE first_at END, last_at = :now",
@@ -451,5 +455,5 @@ def forget_unused(conn: sqlite3.Connection, now: int) -> int:
     """Games that were only ever shown as a pick, months ago, with nothing of yours attached."""
     conn.execute("DELETE FROM pick_seen WHERE last_at < ?", (now - 90 * DAY,))
     mine = " AND ".join(f"NOT EXISTS (SELECT 1 FROM {t} x WHERE x.game_id = games.id)" for t in (
-        "library", "watchlist", "favourites", "feedback", "pick_seen", "alerts", "watch_settings", "match_issues"))
+        "library", "watchlist", "favourites", "feedback", "pick_seen", "alerts", "watch_settings", "match_issues", "purchases"))
     return conn.execute(f"DELETE FROM games WHERE created_at < ? AND {mine}", (now - 90 * DAY,)).rowcount

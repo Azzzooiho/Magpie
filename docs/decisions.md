@@ -44,3 +44,7 @@
 | 2026-12-24 | "Taste" moved from the menu into "For you" | Five menu items fit on a phone, and the two belong together. |
 | 2026-12-24 | Only picks shown in the last two days, 40 at most, get price checks from every store | Good API citizen; the rest use Steam's weekly catalogue price and say how old it is. |
 | 2026-12-24 | "Not for me" hides the game at once and asks why afterwards | One tap is enough; the reason is optional. |
+| 2026-12-24 | Money left over doesn't carry to the next month | The simplest rule to understand; easy to add later if wanted. |
+| 2026-12-24 | "Best use of my budget" suggests five games at most | Without a limit it would fill up on cheap games nobody has time to play. |
+| 2026-12-24 | Budget opens from Home, not from the menu | A sixth menu item doesn't fit on a phone. |
+| 2026-12-24 | Logging a purchase moves the game to your games | One action instead of two, and its alerts stop at once. |

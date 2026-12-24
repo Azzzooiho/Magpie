@@ -1,6 +1,6 @@
 # Progress
 
-**Status:** milestone 5 (Recommendations) built, waiting for the owner's review.
+**Status:** milestone 6 (Budget) built, waiting for the owner's review.
 
 ## Done
 - **1. Foundations** (approved): data sources checked, database, login, Steam sync, "Needs a look", games
@@ -14,22 +14,24 @@
 - **4. Look and feel** (approved): the nest on the home screen with full, calm, unsure, busy and empty states, home
   screen and wording around one question, feather scores, small animations, light or dark per device.
 
-- **5. Recommendations:** catalogue of about 11,000 games, ten picks with a reason, a "maybe not" and advice,
+- **5. Recommendations** (approved): catalogue of about 11,000 games, ten picks with a reason, a "maybe not" and advice,
   feedback with undo, moods, filters, blocked tags, adult games hidden, picks on Home, hidden-game test.
 
-## Measured in milestone 5 (development machine)
-- Memory: 61 MB idle after a start, 88 MB after heavy browsing, 94 MB at the highest. A catalogue run adds nothing beyond that.
+- **6. Budget:** monthly amount, purchases in two taps with undo, "Best use of my budget", what's left on Home and
+  game pages, a remark when several similar games are still unplayed.
+
+## Measured in milestone 6 (development machine)
+- Memory: 61 MB idle after a start, 92 MB after heavy browsing, 94 MB at the highest.
 - Disk: program 30 MB, database 9 MB with the full catalogue, covers a few MB (capped at 150 MB).
-- "For you" opens in 0.2 seconds. Reworking all fits after an answer takes 0.3 seconds.
+- The Budget page opens in 0.3 seconds.
 
 ## Next
-1. **Owner:** review milestone 5.
-2. Milestone 6: budget. Adds "budget left" to Home.
+1. **Owner:** review milestone 6.
+2. Milestone 7: Docker Compose, first-run setup, Health page, Tailscale and reverse proxy guides.
 
 ## Known problems
 - Discord has not been tried with a real webhook. **Owner:** press "Send a test" once it is set up.
 - CheapShark's store links are blocked from the development machine. **Owner: please try one from home.**
-- Home doesn't show the budget yet; it arrives with milestone 6.
 - Taste rests on six well-played games, so it is a first impression. Favourites and corrections improve it.
 
 ## Approvals given
@@ -40,3 +42,4 @@
 - 2026-12-24: milestone 2; a past giveaway counts as $0; a "magpie" environment with ntfy.sh and discord.com.
 - 2026-12-24: milestone 3. The app was installed on the owner's server and starts through systemd.
 - 2026-12-24: milestone 4.
+- 2026-12-24: milestone 5.

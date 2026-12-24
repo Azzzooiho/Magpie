@@ -7,7 +7,7 @@ from pathlib import Path
 
 # The only place the product name is written. Change it here.
 PRODUCT_NAME = "Magpie"
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 DEFAULT_PORT = 6247  # also in scripts/common.sh
 OLD_PORT = 8420      # the default before 0.3.1
 USER_AGENT = f"{PRODUCT_NAME}/{VERSION} (self-hosted game price watcher)"

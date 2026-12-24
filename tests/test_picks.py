@@ -351,7 +351,7 @@ def test_upgrade_from_milestone_4_keeps_everything(tmp_path):
     old.execute("INSERT INTO games (id, title, created_at) VALUES (7, 'Kept', 0)")
     old.execute("INSERT INTO taste_corrections VALUES (1, 2, -1, 0)")
     old.execute("INSERT INTO favourites VALUES (1, 7, 0)")
-    assert db.migrate(old, tmp_path / "backups") == 1
+    assert db.migrate(old, tmp_path / "backups") == len(db.migrations()) - 3
     assert old.execute("SELECT title FROM games").fetchone()[0] == "Kept"
     assert old.execute("SELECT count(*) FROM taste_corrections JOIN favourites USING (user_id)").fetchone()[0] == 1
     assert picks.pick(old, 1, NOW) == []

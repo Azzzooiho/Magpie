@@ -18,7 +18,7 @@ from magpie import db as database
 from magpie.config import PRODUCT_NAME, Config
 from magpie.alerts import channels as alert_channels
 from magpie.alerts.base import Message, NotSent
-from magpie.core import alerts, catalogue, deals, games, matching, picks, settings, taste, watch
+from magpie.core import alerts, budget, catalogue, deals, games, matching, picks, settings, taste, watch
 from magpie.core.prices import ask_recheck, interval, run_prices
 from magpie.core.money import Money
 from magpie.core.sync import SyncReport, run_sync
@@ -142,7 +142,8 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
     app.state.worker, app.state.open_db = worker, open_db
     templates = Jinja2Templates(directory=str(HERE / "templates"))
     templates.env.globals.update(
-        t=text.t, ago=text.ago, playtime=text.playtime, day=text.day, rough_day=text.rough_day, app_name=PRODUCT_NAME
+        t=text.t, ago=text.ago, playtime=text.playtime, day=text.day, rough_day=text.rough_day, app_name=PRODUCT_NAME,
+        every_store=watch.ALL_STORES, today=lambda: time.strftime("%Y-%m-%d"), month=text.month
     )
 
     # --- security -----------------------------------------------------------------------------
@@ -322,6 +323,7 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
         return page(request, "home.html", user=user, here="home", scene=picture, deals=good[:scene.MOST],
                     more=len(good) - scene.MOST, near=on_sale[0] if on_sale and not good else None,
                     picks=picks.pick(conn, user["id"], now, limit=3), others=len(on_sale) - len(good), checked=checked, prices=prices,
+                    budget=budget.state(conn, user["id"], now),
                     steam_id=steam_id, sync=sync, old=checked < now - scene.CERTAIN_FOR,
                     sync_trouble=sync["busy"] or not sync["last"] or sync["last"]["outcome"] != "ok",
                     needs=needs_count(conn, user["id"]))
@@ -476,10 +478,11 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
                     v=deals.judge(conn, user["id"], w, now), usual_min=int(settings.get(conn, user["id"], "min_discount")), charts=charts,
                     history=history[:40], low_label=low_label, tags=tags,
                     app_id=app_id["external_id"] if app_id else None, all_stores=watch.ALL_STORES,
+                    budget=budget.state(conn, user["id"], now), similar=[] if w.owned else budget.unplayed_like(conn, user["id"], game_id),
                     review=conn.execute("SELECT * FROM reviews WHERE game_id = ?", (game_id,)).fetchone(),
                     prices=job_state(conn, "prices"), needs=needs_count(conn, user["id"]), **more)
 
-    templates.env.globals.update(low_text=text.low)
+    templates.env.globals.update(low_text=text.low, money=Money)
 
     @app.get("/games/{game_id}")
     def game(request: Request, conn: Db, user: User, game_id: int):
@@ -521,6 +524,67 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
         if request.headers.get("hx-request"):
             return page(request, "_prices.html", prices=job_state(conn, "prices"))
         return RedirectResponse("/watchlist", 303)
+
+    # --- budget -------------------------------------------------------------------------------
+
+    def budget_page(request, conn, user, status: int = 200, **more):
+        now = int(time.time())
+        all_months = budget.months(conn, user["id"], now)
+        this = all_months[0][0]
+        plan = budget.plan(conn, user["id"], this.left, now) if this.left and this.left.minor > 0 else None
+        return page(request, "budget.html", status, user=user, here="budget", this=this, bought=all_months[0][1],
+                    earlier=all_months[1:], plan=plan, prices=job_state(conn, "prices"),
+                    needs=needs_count(conn, user["id"]), **more)
+
+    @app.get("/budget")
+    def budget_view(request: Request, conn: Db, user: User, logged: int = 0):
+        just = conn.execute("SELECT * FROM purchases WHERE user_id = ? AND id = ?", (user["id"], logged)).fetchone()
+        return budget_page(request, conn, user, just=just)
+
+    @app.post("/budget")
+    def budget_amount(request: Request, conn: Db, user: User, amount: Annotated[str, Form()] = ""):
+        try:
+            wanted = watch.read_price(amount, settings.get(conn, user["id"], "currency"))
+        except ValueError:
+            return budget_page(request, conn, user, 400, problem=text.t("watch.bad_price"), typed=amount)
+        budget.set_amount(conn, user["id"], wanted, int(time.time()))
+        return RedirectResponse("/budget", 303)
+
+    @app.post("/budget/bought")
+    def budget_bought(request: Request, conn: Db, user: User, paid: Annotated[str, Form()] = "",
+                      game_id: Annotated[int, Form()] = 0, title: Annotated[str, Form()] = "",
+                      store: Annotated[str, Form()] = "", on: Annotated[str, Form()] = ""):
+        now, title, problem, price, when = int(time.time()), title.strip()[:120], "", None, 0
+        if game_id:
+            title = the_game(conn, user, game_id).game["title"]
+        try:
+            price = watch.read_price(paid, settings.get(conn, user["id"], "currency"))
+        except ValueError:
+            pass
+        try:
+            # Midday, so the date stays the same whatever the clocks do.
+            when = now if on in ("", time.strftime("%Y-%m-%d")) else int(time.mktime(time.strptime(on + " 12", "%Y-%m-%d %H")))
+        except (ValueError, OverflowError):
+            pass
+        if not title:
+            problem = "buy.need_title"
+        elif price is None:
+            problem = "watch.bad_price"
+        elif not 946684800 < when <= now:
+            problem = "buy.bad_day"
+        if problem:
+            return budget_page(request, conn, user, 400, buy_problem=text.t(problem),
+                               typed_buy={"game_id": game_id, "title": title, "paid": paid, "store": store, "on": on})
+        with database.transaction(conn):
+            logged = budget.log(conn, user["id"], game_id or None, title, store if store in watch.ALL_STORES else "",
+                                price, when, now)
+        return RedirectResponse(f"/budget?logged={logged}", 303)
+
+    @app.post("/budget/undo")
+    def budget_undo(conn: Db, user: User, purchase: Annotated[int, Form()]):
+        with database.transaction(conn):
+            budget.undo(conn, user["id"], purchase, int(time.time()))
+        return RedirectResponse("/budget", 303)
 
     # --- picks --------------------------------------------------------------------------------
 
