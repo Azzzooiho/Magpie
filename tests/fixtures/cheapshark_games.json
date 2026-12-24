@@ -1,0 +1,29 @@
+{
+ "150036": {
+  "info": {
+   "title": "Stardew Valley",
+   "steamAppID": "413150",
+   "thumb": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/413150/capsule_231x87.jpg?t=1786554168"
+  },
+  "cheapestPriceEver": {
+   "price": "5.99",
+   "date": 1577335021
+  },
+  "deals": [
+   {
+    "storeID": "1",
+    "dealID": "nnV4CAy%2FSNFdauueGk5i77t%2B8%2F1DlMAY567iPs2l654%3D",
+    "price": "8.99",
+    "retailPrice": "14.99",
+    "savings": "40.026684"
+   },
+   {
+    "storeID": "7",
+    "dealID": "E3ecNmf5bHYtfrYPa0KNgRMwu%2Bc3uZ9awLB%2B1g4hl0k%3D",
+    "price": "14.99",
+    "retailPrice": "14.99",
+    "savings": "0.000000"
+   }
+  ]
+ }
+}

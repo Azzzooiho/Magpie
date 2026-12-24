@@ -1,0 +1,167 @@
+{
+ "response": {
+  "version_hash": "711684454",
+  "tags": [
+   {
+    "tagid": 9,
+    "name": "Strategy"
+   },
+   {
+    "tagid": 19,
+    "name": "Action"
+   },
+   {
+    "tagid": 21,
+    "name": "Adventure"
+   },
+   {
+    "tagid": 84,
+    "name": "Design & Illustration"
+   },
+   {
+    "tagid": 87,
+    "name": "Utilities"
+   },
+   {
+    "tagid": 113,
+    "name": "Free to Play"
+   },
+   {
+    "tagid": 122,
+    "name": "RPG"
+   },
+   {
+    "tagid": 128,
+    "name": "Massively Multiplayer"
+   },
+   {
+    "tagid": 492,
+    "name": "Indie"
+   },
+   {
+    "tagid": 493,
+    "name": "Early Access"
+   },
+   {
+    "tagid": 597,
+    "name": "Casual"
+   },
+   {
+    "tagid": 599,
+    "name": "Simulation"
+   },
+   {
+    "tagid": 699,
+    "name": "Racing"
+   },
+   {
+    "tagid": 701,
+    "name": "Sports"
+   },
+   {
+    "tagid": 784,
+    "name": "Video Production"
+   },
+   {
+    "tagid": 809,
+    "name": "Photo Editing"
+   },
+   {
+    "tagid": 872,
+    "name": "Animation & Modeling"
+   },
+   {
+    "tagid": 1027,
+    "name": "Audio Production"
+   },
+   {
+    "tagid": 1036,
+    "name": "Education"
+   },
+   {
+    "tagid": 1445,
+    "name": "Software Training"
+   },
+   {
+    "tagid": 1616,
+    "name": "Trains"
+   },
+   {
+    "tagid": 1621,
+    "name": "Music"
+   },
+   {
+    "tagid": 1625,
+    "name": "Platformer"
+   },
+   {
+    "tagid": 1628,
+    "name": "Metroidvania"
+   },
+   {
+    "tagid": 1637,
+    "name": "Dogs"
+   },
+   {
+    "tagid": 1638,
+    "name": "Dog"
+   },
+   {
+    "tagid": 1643,
+    "name": "Building"
+   },
+   {
+    "tagid": 1644,
+    "name": "Driving"
+   },
+   {
+    "tagid": 1645,
+    "name": "Tower Defense"
+   },
+   {
+    "tagid": 1646,
+    "name": "Hack and Slash"
+   },
+   {
+    "tagid": 1647,
+    "name": "Western"
+   },
+   {
+    "tagid": 1651,
+    "name": "Satire"
+   },
+   {
+    "tagid": 1654,
+    "name": "Relaxing"
+   },
+   {
+    "tagid": 1659,
+    "name": "Zombies"
+   },
+   {
+    "tagid": 1662,
+    "name": "Survival"
+   },
+   {
+    "tagid": 1663,
+    "name": "FPS"
+   },
+   {
+    "tagid": 1664,
+    "name": "Puzzle"
+   },
+   {
+    "tagid": 1665,
+    "name": "Match 3"
+   },
+   {
+    "tagid": 1666,
+    "name": "Card Game"
+   },
+   {
+    "tagid": 1667,
+    "name": "Horror"
+   }
+  ]
+ }
+}

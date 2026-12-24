@@ -1,0 +1,39 @@
+{
+ "response": {
+  "game_count": 4,
+  "games": [
+   {
+    "appid": 892970,
+    "name": "Valheim",
+    "playtime_forever": 3000,
+    "playtime_2weeks": 90,
+    "rtime_last_played": 1790000000,
+    "img_icon_url": ""
+   },
+   {
+    "appid": 413150,
+    "name": "Stardew Valley",
+    "playtime_forever": 45,
+    "playtime_2weeks": 0,
+    "rtime_last_played": 1780000000,
+    "img_icon_url": ""
+   },
+   {
+    "appid": 1086940,
+    "name": "Baldur's Gate 3",
+    "playtime_forever": 0,
+    "playtime_2weeks": 0,
+    "rtime_last_played": 0,
+    "img_icon_url": ""
+   },
+   {
+    "appid": 999999999,
+    "name": "Vanished Game",
+    "playtime_forever": 600,
+    "playtime_2weeks": 0,
+    "rtime_last_played": 1700000000,
+    "img_icon_url": ""
+   }
+  ]
+ }
+}

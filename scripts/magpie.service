@@ -1,0 +1,32 @@
+[Unit]
+Description=Magpie game price watcher
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=magpie
+Group=magpie
+Environment=MAGPIE_ENV_FILE=/var/lib/magpie/.env
+Environment=MAGPIE_DATA_DIR=/var/lib/magpie
+WorkingDirectory=/var/lib/magpie
+ExecStart=/opt/magpie/current/venv/bin/python -m magpie serve
+Restart=on-failure
+RestartSec=5
+MemoryMax=400M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+ReadWritePaths=/var/lib/magpie
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

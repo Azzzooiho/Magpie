@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% import "_macros.html" as m %}
+{% block title %}{{ t('login.button') }}{% endblock %}
+{% block body %}
+<section class="door">
+  <h1>{{ t('login.title') }}</h1>
+  {{ m.problem(problem) }}
+  <form method="post" action="/login">
+    {{ m.field('name', t('account.name'), value=name or '', auto='username') }}
+    {{ m.field('password', t('account.password'), 'password', auto='current-password') }}
+    <button>{{ t('login.button') }}</button>
+  </form>
+</section>
+{% endblock %}

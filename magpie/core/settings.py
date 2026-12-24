@@ -1,0 +1,21 @@
+from __future__ import annotations
+
+import sqlite3
+
+DEFAULTS = {
+    "steam_id": "", "steam_name": "", "country": "US", "currency": "USD",
+    "accept_library_drop": "", "accept_wishlist_drop": "",
+}
+
+
+def get(conn: sqlite3.Connection, user_id: int, key: str) -> str:
+    row = conn.execute(
+        "SELECT value FROM settings WHERE user_id = ? AND key = ?", (user_id, key)
+    ).fetchone()
+    return row["value"] if row else DEFAULTS[key]
+
+
+def put(conn: sqlite3.Connection, user_id: int, key: str, value: str) -> None:
+    if key not in DEFAULTS:
+        raise KeyError(key)
+    conn.execute("INSERT OR REPLACE INTO settings VALUES (?, ?, ?)", (user_id, key, value))

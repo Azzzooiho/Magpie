@@ -1,0 +1,8 @@
+{% macro cover(g) %}<span class="cover">{% if g.cover %}<img src="/covers/{{ g.id }}.jpg" alt="" width="460" height="215" loading="lazy">{% endif %}</span>{% endmacro %}
+{% macro kind(g) %}{% if g.kind != 'game' %}<span class="tag">{{ t('kind.' ~ g.kind) }}</span>{% endif %}{% if g.edition %}<span class="tag">{{ g.edition }}</span>{% endif %}{% endmacro %}
+{% macro field(name, label, type='text', value='', auto='', hint='') %}
+<label for="{{ name }}">{{ label }}</label>
+<input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value }}" required{% if auto %} autocomplete="{{ auto }}"{% endif %}{% if hint %} aria-describedby="{{ name }}-hint"{% endif %}>
+{% if hint %}<p class="hint" id="{{ name }}-hint">{{ hint }}</p>{% endif %}
+{% endmacro %}
+{% macro problem(text) %}{% if text %}<p class="note bad" role="alert">{{ text }}</p>{% endif %}{% endmacro %}

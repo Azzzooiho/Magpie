@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% import "_macros.html" as m %}
+{% block title %}{{ t('settings.title') }}{% endblock %}
+{% block body %}
+<h1>{{ t('settings.title') }}</h1>
+<section class="card" id="steam">
+  <h2>{{ t('steam.title') }}</h2>
+  {% if steam_good %}<p class="note good" role="status">{{ steam_good }}</p>{% elif steam_name and not steam_problem %}<p>{{ t('steam.current', name=steam_name) }}</p>{% endif %}
+  {{ m.problem(steam_problem) }}
+  <form method="post" action="/settings/steam">{{ m.field('profile', t('steam.label'), value=typed or steam_id, hint=t('steam.hint')) }}<button>{{ t('steam.button') }}</button></form>
+  <p><a href="https://steamcommunity.com/my/edit/settings" rel="noreferrer">{{ t('sync.privacy_link') }}</a></p>
+</section>
+<section class="card">
+  <h2>{{ t('keys.title') }}</h2>
+  <p>{{ t('keys.steam') }}: <strong>{{ t('keys.set' if has_key else 'keys.missing') }}</strong></p>
+  <p class="hint">{{ t('keys.where') }}</p>
+  <p><a href="https://steamcommunity.com/dev/apikey" rel="noreferrer">{{ t('keys.link') }}</a></p>
+</section>
+<section class="card">
+  <h2>{{ t('account.title') }}</h2>
+  {{ m.problem(password_problem) }}
+  <form method="post" action="/settings/password">
+    {{ m.field('current', t('account.current'), 'password', auto='current-password') }}
+    {{ m.field('password', t('account.new'), 'password', auto='new-password', hint=t('account.hint', n=10)) }}
+    {{ m.field('again', t('account.again'), 'password', auto='new-password') }}
+    <p class="hint">{{ t('account.change_note') }}</p>
+    <button>{{ t('account.change') }}</button>
+  </form>
+  <form method="post" action="/logout"><button class="quiet">{{ t('account.logout') }}</button></form>
+</section>
+{% endblock %}

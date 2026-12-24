@@ -38,7 +38,7 @@ Docs: https://partner.steamgames.com/doc/webapi_overview
 | Recently played | `IPlayerService/GetRecentlyPlayedGames` | Yes | Key accepted; same empty result |
 | Profile visibility | `ISteamUser/GetPlayerSummaries` | Yes | Works |
 | Custom profile name to Steam ID | `ISteamUser/ResolveVanityURL` | Yes | Works |
-| Wishlist | `IWishlistService/GetWishlist` | No | Answers, but was empty for the test account |
+| Wishlist | `IWishlistService/GetWishlist` | Yes | Works. **Without a key it silently answers with an empty list** |
 | Reviews | `IUserReviewsService/GetAppReviews` | No | Works |
 | All store apps | `IStoreService/GetAppList` | Yes | Works |
 

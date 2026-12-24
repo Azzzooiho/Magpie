@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% import "_macros.html" as m %}
+{% block title %}{{ t('nav.home') }}{% endblock %}
+{% block body %}
+<h1>{{ t('home.hello', name=user.name) }}</h1>
+{% if not steam_id %}
+<section class="card">
+  <h2>{{ t('home.connect.title') }}</h2>
+  <p>{{ t('home.connect.body') }}</p>
+  <a class="button" href="/settings#steam">{{ t('home.connect.button') }}</a>
+</section>
+{% else %}
+<ul class="facts">
+  <li><a href="/library">{{ t('home.owned', n=count.owned) }}</a></li>
+  <li><a href="/library#wished">{{ t('home.wished', n=count.wished) }}</a></li>
+  {% if needs %}<li><a href="/needs-a-look">{{ t('home.needs', n=needs) }}</a></li>{% endif %}
+</ul>
+{% if played %}
+<section>
+  <h2>{{ t('home.recent') }}</h2>
+  <ul class="shelf">
+  {% for g in played %}<li>{{ m.cover(g) }}<strong>{{ g.title }}</strong><span class="hint">{{ t('home.recent_time', time=playtime(g.minutes_recent)) }}</span></li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% include "_sync.html" %}
+{% endif %}
+{% endblock %}
