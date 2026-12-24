@@ -38,7 +38,7 @@ def main() -> int:
         except ValueError as exc:
             print(exc, file=sys.stderr)
             return 1
-        print(f"Restored {args.file}.")
+        print("Your data is back to how it was in that backup.")
         if saved:
             print(f"Your previous data was saved first, in {saved}.")
         return 0

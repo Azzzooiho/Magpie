@@ -102,7 +102,8 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
         reply = await call_next(request)
         reply.headers["Content-Security-Policy"] = CSP
         reply.headers["X-Content-Type-Options"] = "nosniff"
-        reply.headers["Referrer-Policy"] = "no-referrer"
+        # Not "no-referrer": browsers then send "Origin: null" and our own forms get refused.
+        reply.headers["Referrer-Policy"] = "same-origin"
         if not request.url.path.startswith(("/static/", "/covers/")):
             reply.headers["Cache-Control"] = "no-store"
         return reply

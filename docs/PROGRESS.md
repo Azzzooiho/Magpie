@@ -1,21 +1,22 @@
 # Progress
 
-**Status:** before planning. No application code yet.
+**Status:** milestone 1 (Foundations) in progress. Plan, deal score and recommendation formulas approved.
 
 ## Done
-- Read the ITAD and Steam docs and tested every call that works without a key (`docs/data-sources.md`).
-- Tested a Steam Web API key: accepted by all five calls tried. The key is not stored here.
+- Data sources checked with real calls (`docs/data-sources.md`).
+- Project, database and migrations, login, Steam library and wishlist sync, "Needs a look", games added
+  by hand, background worker, CheapShark client.
+- Install, update (with automatic undo), backup, restore and stats scripts.
 
 ## Next
-1. Get the Steam profile address and find out whether an ITAD key already exists.
-2. Read the real library and wishlist once; make one real ITAD price call if there is a key.
-3. Plan mode: architecture, schema, deal score, recommendations, milestones, risks, questions.
+1. Three visual directions for the home screen. **Needs the owner's choice.**
+2. Finish the milestone 1 checks and send the summary.
 
 ## Known problems
-- The first Steam key was shared in a chat, so it should be replaced before Magpie goes live.
-- ITAD has paused new API registrations (expected back Q1 2027). Without a key there are no
-  multi-store prices and no historical lows.
-- Discord and ntfy docs and calls are still to be checked.
+- Not yet run on the owner's server, so starting through systemd is untested.
+- CheapShark's store links answered 403 to an automated request. Try one in a browser in milestone 2.
+- Discord and ntfy docs can't be reached from the development environment. Needed before milestone 3.
 
 ## Approvals given
-- 2026-12-24: allow the ITAD and Steam sites in the cloud development environment.
+- 2026-12-24: network access to Steam, CheapShark and Steam's image site while developing.
+- 2026-12-24: the overall plan, including the deal score and recommendation formulas.

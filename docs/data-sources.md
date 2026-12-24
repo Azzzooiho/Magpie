@@ -2,31 +2,27 @@
 
 Checked 2026-12-24 against live docs and live calls (test country: FR).
 "Works" means a real call returned the expected data. Steam calls marked "Yes" were tested with a
-real key sent in a header; ITAD calls have not been tested with a key.
+real key sent in a header.
 
-## IsThereAnyDeal (ITAD), API 2.11.0
+## CheapShark: other stores and all-time lows
 
-Docs: https://docs.isthereanydeal.com/
+Docs: https://apidocs.cheapshark.com/
 
-**Blocker: registration of new apps is paused.** The docs expect it to reopen in Q1 2027,
-possibly with a changed API and terms. Existing keys keep working.
-
-| Need | Endpoint | Key? | Result |
+| Need | Call | Key? | Result |
 |---|---|---|---|
-| Steam app ID to ITAD ID | `POST /lookup/id/shop/61/v1` | No | Works |
-| List of stores | `GET /service/shops/v1` | No | Works, 36 stores for FR |
-| Prices, lows (all time, 1 year, 3 months), expiry, voucher, DRM | `POST /games/prices/v3`, up to 200 games | Yes | 403 without key |
-| Low with date and store | `POST /games/historylow/v1` | Yes | Not tested |
-| Price history (3 months unless `since` is set) | `GET /games/history/v2`, one game per call | Yes | Not tested |
-| Giveaways | `GET /giveaways/v1` | Yes | 403 without key |
+| Steam app ID to CheapShark ID | `/games?steamAppID=` | No | Works |
+| Prices per store and cheapest price ever, with date | `/games?ids=`, up to 25 games | No | Works |
+| Stores | `/stores` | No | Works, 13 active |
+| Store link | `/redirect?dealID=` | No | 403 to an automated request; **not confirmed in a browser yet** |
 
-- Limit: 1,000 requests per 5 minutes with a verified email; lower limits announced for
-  unverified accounts. A 429 carries `Retry-After`. Working around limits means a ban.
-- The key can go in the `ITAD-API-Key` header, which keeps it out of URLs.
-- Terms: personal use allowed. We must not alter prices or strip affiliate tags from links,
-  imply affiliation, or compete with ITAD. We should credit and link to ITAD.
-- ITAD's own waitlist webhooks need no API app, but ITAD must be able to reach the receiver
-  from the internet, so they do not suit a LAN-only server.
+- **US dollars only.** Another currency would need another source.
+- **Condition for free use:** people must be sent to stores through CheapShark's own links.
+- **No big catalogues.** Its docs ask that the API not be used to collect a large cached catalogue,
+  and warn of permanent blocks. Magpie only asks about watched games and shown picks.
+- Too many requests gives a 429 with `Retry-After`. No exact limit is published.
+- A descriptive User-Agent is required. It suggests adding a contact email; Magpie sends none.
+- Gives no sale end date, voucher code, or full price history, and only a "best guess" about whether a
+  deal activates on Steam. Sale end dates come from Steam, for Steam's own deals.
 
 ## Steam Web API (official)
 
@@ -34,8 +30,8 @@ Docs: https://partner.steamgames.com/doc/webapi_overview
 
 | Need | Endpoint | Key? | Result |
 |---|---|---|---|
-| Library and playtime | `IPlayerService/GetOwnedGames` | Yes | Key accepted; test account came back empty, so real data is still unproven |
-| Recently played | `IPlayerService/GetRecentlyPlayedGames` | Yes | Key accepted; same empty result |
+| Library and playtime | `IPlayerService/GetOwnedGames` | Yes | Works with a real library |
+| Recently played | `IPlayerService/GetRecentlyPlayedGames` | Yes | Works |
 | Profile visibility | `ISteamUser/GetPlayerSummaries` | Yes | Works |
 | Custom profile name to Steam ID | `ISteamUser/ResolveVanityURL` | Yes | Works |
 | Wishlist | `IWishlistService/GetWishlist` | Yes | Works. **Without a key it silently answers with an empty list** |
@@ -46,8 +42,7 @@ Docs: https://partner.steamgames.com/doc/webapi_overview
 - Seen live: an account whose profile is public (`communityvisibilitystate` 3) still returned an
   empty library with HTTP 200. A public profile does not prove that game details are readable.
 - The library is returned only if game details are visible to us. An empty reply is therefore
-  "unknown", never "owns nothing". The wishlist gives `{"response":{}}` when it has nothing to
-  show, and that alone does not say whether it is private or really empty.
+  "unknown", never "owns nothing". The same goes for the wishlist.
 - `IWishlistService` is in Steam's live API list; we found no Valve documentation page for it.
 - Terms limit use to 100,000 calls a day (from a web search summary; the terms page itself
   was not reachable from the development environment).

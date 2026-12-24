@@ -9,8 +9,9 @@ stop_with() { printf 'Stopped: %s\n' "$*" >&2; exit 1; }
 need_root() { [ "$(id -u)" = 0 ] || stop_with "run this with sudo."; }
 has_systemd() { [ -d /run/systemd/system ]; }
 as_app() {
+  # -P: use the installed program, never files that happen to be in the current folder.
   runuser -u "$APP" -- env MAGPIE_ENV_FILE="$DATA_DIR/.env" MAGPIE_DATA_DIR="$DATA_DIR" \
-    "$HOME_DIR/current/venv/bin/python" -m magpie "$@"
+    "$HOME_DIR/current/venv/bin/python" -P -m magpie "$@"
 }
 port() { sed -n 's/^MAGPIE_PORT=\([0-9][0-9]*\).*/\1/p' "$DATA_DIR/.env" 2>/dev/null | tail -1 | grep . || echo 8420; }
 

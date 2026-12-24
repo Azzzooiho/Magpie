@@ -77,6 +77,8 @@ def test_cookie_and_headers(browser):
     cookie = reply.headers["set-cookie"].lower()
     assert "httponly" in cookie and "samesite=lax" in cookie
     assert "script-src 'self'" in reply.headers["content-security-policy"]
+    # "no-referrer" makes real browsers send "Origin: null", which blocks every form.
+    assert reply.headers["referrer-policy"] == "same-origin"
 
 
 @pytest.mark.parametrize("headers", [{"Origin": "https://evil.example"}, {"Origin": "null"},
