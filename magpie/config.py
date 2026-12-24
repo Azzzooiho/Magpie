@@ -9,7 +9,7 @@ from pathlib import Path
 
 # The only place the product name is written. Change it here.
 PRODUCT_NAME = "Magpie"
-VERSION = "0.7.0"
+VERSION = "1.0.0"
 DEFAULT_PORT = 6247  # also in scripts/common.sh
 KEYS = ("STEAM_API_KEY", "DISCORD_WEBHOOK_URL", "NTFY_URL", "NTFY_TOKEN")
 OLD_PORT = 8420      # the default before 0.3.1

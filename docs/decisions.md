@@ -53,3 +53,4 @@
 | 2026-12-24 | The installer no longer asks for the Steam key | The guided setup asks for it, explains it and checks it. |
 | 2026-12-24 | Accounts from before the guided setup count as set up | An update shouldn't send anyone back to the start. It can be opened from Settings. |
 | 2026-12-24 | Health opens from Settings, and Home mentions it only when something needs a look | A sixth menu item doesn't fit on a phone, and good news needs no space. |
+| 2026-12-24 | Updates follow the repository's default branch, whatever it is called | The project moved to `main` for its first release; servers installed earlier must keep updating. |

@@ -3,7 +3,7 @@
 Magpie watches PC game prices for you and speaks up when a game you want is at a really good price.
 It runs on your own server, and your library, playtime and taste stay there.
 
-**Status:** working, and still being finished. [Progress and known problems](docs/PROGRESS.md)
+**Status:** version 1.0. [Progress and known problems](docs/PROGRESS.md)
 
 ## What it does
 

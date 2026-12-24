@@ -10,7 +10,10 @@ OLD="$(readlink -f "$HOME_DIR/current")"
 
 if [ -d "$SOURCE/.git" ] && [ "${1:-}" != "--no-download" ]; then
   say "Downloading the newest version…"
-  runuser -u "$(stat -c %U "$SOURCE")" -- git -C "$SOURCE" pull --ff-only
+  owner="$(stat -c %U "$SOURCE")"
+  # HEAD is whatever the project's main branch is today, even if it was renamed since this copy was made.
+  runuser -u "$owner" -- git -C "$SOURCE" fetch -q origin HEAD
+  runuser -u "$owner" -- git -C "$SOURCE" merge --ff-only FETCH_HEAD
 fi
 say "Preparing the new version…"
 build_release "$SOURCE"
