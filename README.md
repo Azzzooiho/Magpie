@@ -1,54 +1,64 @@
 # Magpie
 
-Tells you when a game you want is at a really good price, and suggests new ones you'll probably enjoy.
-It runs on your own server. Prices from Steam and [CheapShark](https://www.cheapshark.com/).
+Magpie watches PC game prices for you and speaks up when a game you want is at a really good price.
+It runs on your own server, and your library, playtime and taste stay there.
 
-**Status:** in development. See [docs/PROGRESS.md](docs/PROGRESS.md) for what works today.
+**Status:** in development, and not yet proven on a real server. [Progress and known problems](docs/PROGRESS.md)
+
+## What it does
+
+- **Watches your Steam wishlist**, plus any other game you add, across Steam and 12 other official stores.
+- **Scores every deal from 0 to 100** and says why in one sentence. A big discount on a game you wouldn't
+  enjoy doesn't score high. [How the score works](docs/deal-score.md)
+- **Shows the history:** the lowest known price, and a chart that starts the day you install it.
+- **Learns your taste** from what you play, and lets you correct it.
+- **Sends alerts** to Discord or your phone, with quiet hours, a daily limit and one digest for smaller deals.
+
+Still to come: game recommendations, a monthly budget and guided setup.
+
+Magpie never buys anything. It only links to the store. Prices are for the United States, in US dollars.
 
 ## Install on Debian 12 or later
 
-You need a [Steam Web API key](https://steamcommunity.com/dev/apikey). Run these as root (`sudo -i`).
+You need a free [Steam Web API key](https://steamcommunity.com/dev/apikey). In your Steam privacy settings,
+"My profile" and "Game details" must be Public.
 
-**1. Let the server read this private repository.** Make a key for it:
+Run these one at a time as root. If you aren't root, run `sudo -i` first.
+
+**1. Download it**
 
 ```bash
-apt-get install -y git openssh-client
+apt-get update && apt-get install -y git
 ```
 
 ```bash
-mkdir -p -m 700 /root/.ssh && ssh-keygen -t ed25519 -N "" -C magpie-server -f /root/.ssh/magpie && cat /root/.ssh/magpie.pub
+git clone https://github.com/Azzzooiho/Magpie.git /root/Magpie
 ```
 
-Copy the line starting with `ssh-ed25519` into the repository's Settings > Deploy keys > Add deploy key.
-Leave "Allow write access" off.
+Keep this folder. Updates use it.
 
-**2. Download it:**
-
-```bash
-git clone -c core.sshCommand="ssh -i /root/.ssh/magpie -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" git@github.com:Azzzooiho/Magpie.git /root/Magpie
-```
-
-**3. Install it:**
+**2. Install it**
 
 ```bash
 /root/Magpie/scripts/install.sh
 ```
 
-Add your key after `STEAM_API_KEY=`:
+**3. Add your Steam key** right after `STEAM_API_KEY=`, then save with Ctrl+O, Enter, and leave with Ctrl+X
 
 ```bash
-sudo nano /var/lib/magpie/.env
+nano /var/lib/magpie/.env
 ```
 
 ```bash
-sudo systemctl restart magpie
+systemctl restart magpie
 ```
 
-Then open `http://YOUR-SERVER:8420`, create your account, and add your Steam profile in Settings.
+**4. Open it** at the address the installer showed, usually `http://YOUR-SERVER:8420`. Create your account,
+then add your Steam profile in Settings.
 
 ## Get alerts on your phone or in Discord
 
-Add one or both of these to `/var/lib/magpie/.env`, then restart Magpie:
+Add one or both of these to `/var/lib/magpie/.env`, then restart Magpie with `sudo systemctl restart magpie`:
 
 | For | Line to add | Where it comes from |
 |---|---|---|
@@ -71,6 +81,19 @@ Backups are saved in `/var/lib/magpie/backups`. They hold your data but not your
 Copy them to another machine now and then.
 
 Magpie only answers on your home network and Tailscale.
+
+If something looks wrong, this shows its latest messages:
+
+```bash
+sudo journalctl -u magpie -n 50
+```
+
+## Where the data comes from
+
+Games and playtime come from Steam. Prices come from Steam and [CheapShark](https://www.cheapshark.com/).
+Some of the Steam addresses are unofficial and could change. [Details](docs/data-sources.md)
+
+Magpie isn't connected to Valve, Steam or CheapShark.
 
 ## For developers
 

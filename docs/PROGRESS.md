@@ -29,4 +29,5 @@
 - 2026-12-24: network access to Steam, CheapShark and Steam's image site while developing.
 - 2026-12-24: the overall plan, including the deal score and recommendation formulas.
 - 2026-12-24: milestone 1, and the Night nest visual direction.
+- 2026-12-24: the repository made public by the owner, after replacing two game names in the tests.
 - 2026-12-24: milestone 2; a past giveaway counts as $0; a "magpie" environment with ntfy.sh and discord.com.
