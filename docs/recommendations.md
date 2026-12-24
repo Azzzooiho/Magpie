@@ -1,6 +1,6 @@
 # Recommendations
 
-Approved with the plan on 2026-12-24. The taste profile is built (`magpie/core/taste.py`); the picks come in milestone 5.
+Approved with the plan on 2026-12-24. Taste is in `magpie/core/taste.py`, the picks in `magpie/core/picks.py`.
 
 **Taste profile**
 - Playtime counts as `log(1 + hours)`, so 63 hours weighs 3 times as much as 3 hours, not 21.
@@ -27,12 +27,37 @@ near-duplicates lose points. Popularity is never a factor.
 me" because of genre lowers those tags; look hides only that game; price offers to watch it instead;
 difficulty lowers difficulty-related tags.
 
-**Catalogue:** about 8,000 games found through your tags and general quality, refreshed slowly.
-Expected size: about 30–50 MB.
+**Details settled while building**
+- A safe pick needs fit 60+ and 500 reviews. With a mood or filter on, you simply get the ten best matches.
+- Near-duplicates: above 70% alike to a game already chosen, a pick loses up to 25 points.
+- A free game's price counts as 50, like an unknown one, so being free isn't an advantage by itself.
+- **Advice:** "Buy now" when the deal score says Grab it or Good price, "Skip for now" when the ranking is
+  below 55, otherwise "Wait for a sale". The usual sale price is the middle of at least three Steam sales
+  seen here. Without that, the lowest known price is shown and called what it is.
+- **"Maybe not"** uses the first that applies: a tag you avoid, early access, no single-player, under 80%
+  positive, difficult, a style that's new to you, over 10 years old, few reviews. If none does, it says so.
+- "Interested" counts like three hours of play. "Kind of game" never lowers tags shared by games you love.
+- A pick you ignore for a week makes room for another, and may come back after a month.
 
-**Test:** hide each well-played game in turn, see where it ranks, and compare with a plain
-"most reviewed" list. With a small library the result is a hint, not proof.
+**Catalogue:** the best reviewed games overall, plus the best for each tag you love and each mood, refreshed
+weekly. In practice about 11,000 games and 9 MB.
 
+## Does it work?
+
+Each well-played game is hidden in turn. The profile is rebuilt without it, and the ranking (without price) is
+compared with simply listing the most reviewed games first. Run it yourself with `magpie test-picks`.
+Measured on 2026-12-24 against about 11,000 games:
+
+| | Hidden games | Middle place | In the top 10 | In the top 100 |
+|---|---|---|---|---|
+| Five invented players, by taste | 33 | **4** | **20** | **28** |
+| Five invented players, by popularity | 33 | 181 | 1 | 14 |
+| A real small library, by taste | 6 | **95** | 0 | 3 |
+| A real small library, by popularity | 6 | 107 | 0 | 2 |
+
+The invented players each have a clear taste (farming, factories, stories, roguelikes, big RPGs), which flatters
+the method. The real library is small, mixed and made of very popular games, which flatters popularity. Taste
+won 32 of 33 and 4 of 6. So: clearly better for a clear taste, only a little better for that small library.
 
 **Where prices come from:** the catalogue uses Steam's prices. CheapShark forbids building a big
 catalogue from its data, so it is only asked about watched games and the picks being shown.

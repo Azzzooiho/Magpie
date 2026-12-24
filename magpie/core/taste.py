@@ -16,6 +16,9 @@ FAVOURITE_HOURS = 30     # a hand-picked favourite counts like a game played thi
 MIN_LOVED = 3            # below this, taste is "unknown" rather than guessed
 MAX_LOVED = 60
 DROP_SUPPORT = 3
+INTERESTED_HOURS = 3     # "Interested" is a hint, not proof
+TURNED_DOWN = 0.5
+HARD_TAGS = ("Difficult", "Souls-like", "Perma Death", "Precision Platformer", "Bullet Hell")
 COMMON = 1.0             # tags on more than about a third of games describe nothing
 SAMPLE_AGE = 30 * DAY
 SAMPLE_REVIEWS = 50      # skip games hardly anybody has played
@@ -30,7 +33,7 @@ class Fit:
     because: tuple[str, ...]   # the loved games most like it
 
 
-def _vector(tags: dict[int, int], idf: Vector) -> Vector:
+def vector(tags: dict[int, int], idf: Vector) -> Vector:
     """A game as a direction in tag space: strong and rare tags stand out."""
     top = max(tags.values(), default=0)
     if not top:
@@ -40,7 +43,7 @@ def _vector(tags: dict[int, int], idf: Vector) -> Vector:
     return {t: v / size for t, v in raw.items()} if size else {}
 
 
-def _alike(a: Vector, b: Vector) -> float:
+def alike(a: Vector, b: Vector) -> float:
     if len(b) < len(a):
         a, b = b, a
     return sum(v * b[t] for t, v in a.items() if t in b)
@@ -56,24 +59,28 @@ class Taste:
         self.loved = [(g["title"], ints(g["v"]), g.get("id")) for g in body.get("loved", [])]
         self.ignore, self.avoid = set(body.get("ignore", [])), set(body.get("avoid", []))
         self.like = set(body.get("like", []))
+        self.disliked = [ints(d) for d in body.get("disliked", [])]
+        self.only_picked = set(body.get("only_picked", []))
         self.cuts: list[float] = body.get("cuts", [])
         self.love_tags: list[int] = body.get("love_tags", [])
         self.drop_tags: list[int] = body.get("drop_tags", [])
 
     def raw(self, tags: dict[int, int], skip_id: int | None = None) -> tuple[float, tuple[str, ...]] | None:
-        vector = _vector(tags, self.idf)
-        if not vector or not self.profile:
+        v = vector(tags, self.idf)
+        if not v or not self.profile:
             return None
-        useful = {t: v for t, v in vector.items() if t not in self.ignore}
+        useful = {t: x for t, x in v.items() if t not in self.ignore}
         closest = sorted(
-            ((_alike(useful, v), title) for title, v, game_id in self.loved
+            ((alike(useful, other), title) for title, other, game_id in self.loved
              if skip_id is None or game_id != skip_id), reverse=True)[:2]
         near = sum(c for c, _ in closest) / max(1, len(closest))
         # Saying "I love this" about a tag counts as much as having loved a game full of it.
-        near = max(near, max((useful[t] for t in self.like if t in useful), default=0) / max(vector.values()))
-        value = (_alike(useful, self.profile) + near) / 2
+        near = max(near, max((useful[t] for t in self.like if t in useful), default=0) / max(v.values()))
+        value = (alike(useful, self.profile) + near) / 2
         # An avoided tag costs more the better it describes the game, enough to end up below strangers.
-        disliked = max((vector[t] for t in self.avoid if t in vector), default=0) / max(vector.values())
+        disliked = max((v[t] for t in self.avoid if t in v), default=0) / max(v.values())
+        # Like something you turned down for its kind of game: the closer, the more it loses.
+        value -= TURNED_DOWN * max((alike(useful, other) for other in self.disliked), default=0)
         return value * (1 - disliked) - disliked, tuple(title for c, title in closest if c > 0.15)
 
     def fit(self, tags: dict[int, int], skip_id: int | None = None) -> Fit | None:
@@ -128,7 +135,32 @@ def affinity(minutes: int, last_played: int | None, now: int) -> float:
 
 
 def compute(conn: sqlite3.Connection, user_id: int, now: int) -> dict:
-    """Rebuild the profile from play history, favourites and corrections. Returns what it saved."""
+    body = build(conn, user_id, now)
+    conn.execute("INSERT OR REPLACE INTO taste_state VALUES (?, ?, ?)",
+                 (user_id, json.dumps(body, separators=(",", ":")), now))
+    return body
+
+
+def _turned_down(conn: sqlite3.Connection, user_id: int, idf: Vector, support: Counter) -> list[Vector]:
+    """What "Not for me" said about kinds of games. Tags shared with games you love are left alone."""
+    found = []
+    for r in conn.execute("SELECT game_id, reason FROM feedback WHERE user_id = ? AND answer = 'not_for_me' "
+                          "AND reason IN ('genre', 'difficulty') ORDER BY id", (user_id,)):
+        if r["reason"] == "genre":
+            v = {t: x for t, x in vector(tags_of(conn, r["game_id"]), idf).items()
+                 if support[t] < 2 and idf.get(t, 0) >= COMMON}
+        else:
+            marks = ",".join("?" * len(HARD_TAGS))
+            v = {t[0]: 1.0 for t in conn.execute(f"SELECT id FROM tags WHERE name IN ({marks})", HARD_TAGS) if t[0] in idf}
+        size = math.sqrt(sum(x * x for x in v.values()))
+        if size:
+            found.append({t: round(x / size, 4) for t, x in v.items()})
+    return found
+
+
+def build(conn: sqlite3.Connection, user_id: int, now: int, without: int | None = None) -> dict:
+    """The profile, worked out afresh from play history, favourites, corrections and answers.
+    `without` leaves one game out, to test whether it would be found again."""
     sample = [{int(k): v for k, v in json.loads(r[0]).items()} for r in conn.execute("SELECT tags FROM taste_sample")]
     seen = Counter(t for tags in sample for t in tags)
     idf = {t: math.log(len(sample) / (1 + n)) for t, n in seen.items()}
@@ -146,7 +178,12 @@ def compute(conn: sqlite3.Connection, user_id: int, now: int) -> dict:
         before = evidence.get(r["id"], ("", 0, False))[1]
         evidence[r["id"]] = (r["title"], max(before, affinity(FAVOURITE_HOURS * 60, None, now)), True)
 
-    vectors = {g: _vector(tags_of(conn, g), idf) for g in evidence}
+    for r in conn.execute("SELECT g.id, g.title FROM feedback f JOIN games g ON g.id = f.game_id "
+                          "WHERE f.user_id = ? AND f.answer = 'interested'", (user_id,)):
+        evidence.setdefault(r["id"], (r["title"], affinity(INTERESTED_HOURS * 60, None, now), False))
+    evidence.pop(without, None)
+
+    vectors = {g: vector(tags_of(conn, g), idf) for g in evidence}
     loved = sorted((g for g in evidence if evidence[g][2] and vectors[g]), key=lambda g: -evidence[g][1])
     profile: Counter = Counter()
     for g, (_, weight, _) in evidence.items():
@@ -178,11 +215,11 @@ def compute(conn: sqlite3.Connection, user_id: int, now: int) -> dict:
                   for g in loved[:MAX_LOVED]],
         "like": [t for t, o in opinions.items() if o == 1],
         "ignore": [t for t, o in opinions.items() if o == 0], "avoid": [t for t, o in opinions.items() if o == -1],
+        "disliked": _turned_down(conn, user_id, idf, support),
+        "only_picked": [evidence[g][0] for g in loved if not any(r["id"] == g and (r["minutes"] or 0) >= WELL_PLAYED for r in played)],
         "love_tags": likes[:8], "drop_tags": drops[:5],
     }
     taste = Taste(body)
     raws = sorted(r[0] for tags in sample if (r := taste.raw(tags)))
     body["cuts"] = [round(raws[i * len(raws) // 200], 5) for i in range(200)] if len(raws) >= 100 else []
-    conn.execute("INSERT OR REPLACE INTO taste_state VALUES (?, ?, ?)",
-                 (user_id, json.dumps(body, separators=(",", ":")), now))
     return body

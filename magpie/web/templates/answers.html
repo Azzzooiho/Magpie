@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ t('answers.title') }}{% endblock %}
+{% block sky %}<h1>{{ t('answers.title') }}</h1>{% endblock %}
+{% block body %}
+<p>{{ t('answers.intro') if found else t('answers.none') }} <a href="/for-you">{{ t('answers.back') }}</a></p>
+<ul class="rows">{% for a in found %}<li><span><strong><a href="/games/{{ a.game_id }}">{{ a.title }}</a></strong> <span class="tag">{{ t('say.' ~ a.answer) }}{% if a.reason %}: {{ t('say.' ~ a.reason) }}{% endif %}</span> <span class="hint">{{ ago(a.at) }}</span></span>
+<form method="post" action="/for-you/answer"><input type="hidden" name="game_id" value="{{ a.game_id }}"><input type="hidden" name="back" value="answers"><button class="quiet" name="said" value="undo" aria-label="{{ t('say.undo') }}: {{ a.title }}">{{ t('say.undo') }}</button></form></li>{% endfor %}</ul>
+{% endblock %}

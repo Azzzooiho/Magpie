@@ -40,3 +40,7 @@
 | 2026-12-24 | The nest is ready-made SVG in the page, coloured by CSS | Nothing to compute on the phone, works in both themes, about 20 KB before compression. |
 | 2026-12-24 | Light or dark is remembered per device, in a cookie | The phone and the PC can differ. It follows the device unless you choose. |
 | 2026-12-24 | "Sync now" moved from Home to Games; Home shows it only when something is wrong | Home answers one question. |
+| 2026-12-24 | The catalogue is Steam's best reviewed list, overall and per tag, never its popular lists | Popularity must not decide what can be recommended. |
+| 2026-12-24 | "Taste" moved from the menu into "For you" | Five menu items fit on a phone, and the two belong together. |
+| 2026-12-24 | Only picks shown in the last two days, 40 at most, get price checks from every store | Good API citizen; the rest use Steam's weekly catalogue price and say how old it is. |
+| 2026-12-24 | "Not for me" hides the game at once and asks why afterwards | One tap is enough; the reason is optional. |

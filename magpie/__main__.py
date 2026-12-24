@@ -1,4 +1,4 @@
-"""Command line: serve, backup, restore, stats, set-password."""
+"""Command line: serve, backup, restore, stats, set-password, test-picks."""
 from __future__ import annotations
 
 import argparse
@@ -21,6 +21,7 @@ def main() -> int:
         "file", type=Path)
     commands.add_parser("stats", help="show memory and disk use")
     commands.add_parser("set-password", help="choose a new password if you forgot yours")
+    commands.add_parser("test-picks", help="hide your most played games and see if the picks find them again")
     args = parser.parse_args()
     config = load_config()
 
@@ -60,8 +61,28 @@ def main() -> int:
             print(db.backup(conn, args.folder or config.backup_dir))
         elif args.command == "set-password":
             return new_password(conn)
+        elif args.command == "test-picks":
+            return test_picks(conn)
     finally:
         conn.close()
+    return 0
+
+
+def test_picks(conn) -> int:
+    import statistics
+    import time
+
+    from magpie.core import picks
+
+    for user in conn.execute("SELECT id FROM users").fetchall():
+        found = picks.hidden_game_test(conn, user["id"], int(time.time()))
+        if not found:
+            print("Not enough well-played games to test with yet.")
+            continue
+        for key, label in (("place", "Your taste"), ("popular_place", "Most reviewed first")):
+            places = [r[key] for r in found]
+            print(f"{label}: middle place {statistics.median(places):.0f} of {found[0]['of']}, "
+                  f"in the top 100 for {sum(p <= 100 for p in places)} of {len(places)} hidden games")
     return 0
 
 

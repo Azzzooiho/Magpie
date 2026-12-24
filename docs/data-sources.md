@@ -79,5 +79,6 @@ Discord and ntfy were not reachable from the development environment and have no
 | ntfy | JSON to the server's root address; 4,096 bytes per message, 250 a day on ntfy.sh | Real alerts sent and read back |
 | Discord webhook | `POST` with `wait=true`, one embed, mentions switched off; obeys `Retry-After` | Only against saved replies: needs the owner's webhook |
 
-Steam's `IStoreQueryService/Query` (unofficial) returns up to 1,000 games with tags per call. It supplies the
+Steam's `IStoreQueryService/Query` (unofficial) returns up to 1,000 games with tags per call. Magpie asks for 250
+at a time, best reviewed first (sort 21, found by testing), and gathers about 11,000 games a week. It supplies the
 ordinary games your taste is compared with: 8 calls a month.

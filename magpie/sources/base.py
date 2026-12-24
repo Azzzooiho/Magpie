@@ -60,6 +60,9 @@ class StoreGame:
     tags: dict[int, int] = field(default_factory=dict)
     review_percent: int | None = None
     review_total: int | None = None
+    series: str = ""
+    controller: int | None = None  # 2 full, 1 partial, 0 none listed
+    vr_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -119,3 +122,9 @@ class StoreDataSource(Protocol):
     def tag_names(self) -> dict[int, str]: ...
 
     def search(self, text: str) -> list[int]: ...
+
+
+class CatalogueSource(Protocol):
+    def best_reviewed(self, tag: int | None, start: int, count: int
+                      ) -> tuple[list[tuple[StoreGame, StorePrice | None]], bool]:
+        """Released games, best reviews first, and whether there are more."""

@@ -15,8 +15,10 @@ API = "https://api.steampowered.com"
 NAME = "steam_store"
 DAY = 86400
 BATCH = 50
+BEST_REVIEWED = 21  # seen by trying: the best share of positive reviews first
 # Adults-only and frequent sexual content. Flag 1 ("some nudity") covers many mainstream games.
 ADULT_FLAGS = {3, 4}
+FULL_CONTROLLER, PARTIAL_CONTROLLER = 28, 18
 
 
 def _release(item: dict) -> tuple[str, int | None]:
@@ -115,6 +117,7 @@ class SteamStore:
         cover = ""
         if assets.get("asset_url_format") and assets.get("header"):
             cover = assets["asset_url_format"].replace("${FILENAME}", assets["header"])
+        pads = (item.get("categories") or {}).get("controller_categoryids") or ()
         parent = (item.get("related_items") or {}).get("parent_appid")
         names = lambda people: ", ".join(p.get("name", "") for p in people or [])  # noqa: E731
         return StoreGame(
@@ -136,6 +139,10 @@ class SteamStore:
             player_modes=tuple((item.get("categories") or {}).get("supported_player_categoryids") or ()),
             parent_app=int(parent) if parent else None,
             tags={int(t["tagid"]): int(t.get("weight") or 0) for t in item.get("tags") or []},
+            series=((info.get("franchises") or [{}])[0].get("name") or "").strip(),
+            controller=(2 if FULL_CONTROLLER in pads else 1 if PARTIAL_CONTROLLER in pads else 0)
+            if item.get("categories") else None,
+            vr_only=bool((platforms.get("vr_support") or {}).get("vrhmd_only")),
             review_percent=reviews.get("percent_positive") if reviews.get("review_count") else None,
             review_total=reviews.get("review_count") or None,
         )
@@ -164,6 +171,29 @@ class SteamStore:
             except (KeyError, TypeError, ValueError):
                 raise SourceError(NAME, "changed", "No games in the query reply") from None
         return found
+
+    def best_reviewed(self, tag: int | None, start: int, count: int
+                      ) -> tuple[list[tuple[StoreGame, StorePrice | None]], bool]:
+        filters: dict = {"released_only": True, "type_filters": {"include_games": True}}
+        if tag:
+            filters["tagids_must_match"] = [{"tagids": [str(tag)]}]
+        query = {
+            "query": {"start": start, "count": count, "sort": BEST_REVIEWED, "filters": filters},
+            "context": {"language": self._language, "country_code": self._country},
+            "data_request": {
+                "include_basic_info": True, "include_release": True, "include_platforms": True,
+                "include_reviews": True, "include_tag_count": 20, "include_assets": True},
+        }
+        data = self._http.get_json(
+            NAME, f"{API}/IStoreQueryService/Query/v1/",
+            {"input_json": json.dumps(query, separators=(",", ":"))}, spacing=2,
+        )
+        try:
+            total = int(data["response"]["metadata"]["total_matching_records"])
+            items = [i for i in data["response"].get("store_items") or [] if i.get("appid") and i.get("name")]
+            return [(self._read(i), self._offer(i)) for i in items], start + count < total
+        except (KeyError, TypeError, ValueError):
+            raise SourceError(NAME, "changed", "No games in the query reply") from None
 
     def tag_names(self) -> dict[int, str]:
         data = self._http.get_json(

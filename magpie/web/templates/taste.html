@@ -3,6 +3,7 @@
 {% block sky %}<h1>{{ t('taste.title') }}</h1>{% endblock %}
 {% macro choice(tag, opinion, label, name) %}<form method="post" action="/taste/tag"><input type="hidden" name="tag" value="{{ tag }}"><button class="quiet" name="opinion" value="{{ opinion }}" aria-label="{{ label }}: {{ name }}">{{ label }}</button></form>{% endmacro %}
 {% block body %}
+<p><a href="/for-you">{{ t('answers.back') }}</a></p>
 <section>
   {% if job.busy and not known %}<p>{{ t('taste.busy') }}</p>{% elif not known %}<p class="note">{{ t('taste.too_little', n=enough) }}</p>{% endif %}
   {% if loves %}<h2>{{ t('taste.love') }}</h2>
@@ -27,5 +28,13 @@
   {{ m.problem(problem) }}
   {% if results is not none and not results %}<p>{{ t('library.none_found', find=find) }}</p>{% endif %}
   {% if results %}<ul class="rows">{% for g in results %}<li><span><strong>{{ g.title }}</strong> <span class="tag">{{ t('kind.' ~ g.kind) }}</span></span><form method="post" action="/taste/favourite"><button class="quiet" name="app_id" value="{{ g.app_id }}" aria-label="{{ t('taste.add') }}: {{ g.title }}">{{ t('taste.add') }}</button></form></li>{% endfor %}</ul>{% endif %}
+</section>
+<section class="card" id="never">
+  <h2>{{ t('never.title') }}</h2>
+  <p>{{ t('never.note') }}</p>
+  {% if request.query_params.get('never') %}{{ m.problem(t('taste.no_tag')) }}{% endif %}
+  {% if blocked %}<ul class="rows">{% for b in blocked %}<li><strong>{{ b.name }}</strong><form method="post" action="/taste/never"><button class="quiet" name="undo" value="{{ b.id }}" aria-label="{{ t('taste.undo') }}: {{ b.name }}">{{ t('taste.undo') }}</button></form></li>{% endfor %}</ul>{% endif %}
+  <form method="post" action="/taste/never"><label for="never-name">{{ t('taste.tag') }}</label><input id="never-name" name="name" list="tags" autocomplete="off" required><button>{{ t('never.add') }}</button></form>
+  <form method="post" action="/taste/adult"><label class="check"><input type="checkbox" name="show" value="1"{% if adult %} checked{% endif %}> {{ t('never.adult') }}</label><button class="quiet">{{ t('settings.save') }}</button></form>
 </section>
 {% endblock %}

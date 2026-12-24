@@ -47,11 +47,15 @@ def usual_regular(conn: sqlite3.Connection, game_id: int, store: str, currency: 
     return None
 
 
-def judge(conn: sqlite3.Connection, user_id: int, w: Watch, now: int) -> Verdict | None:
+def judge(conn: sqlite3.Connection, user_id: int, w: Watch, now: int, before_taste: bool = False,
+          fit: taste.Fit | None = None) -> Verdict | None:
+    """`before_taste`: the deal alone, for rankings that weigh taste themselves."""
     if not w.best:
         return None
     price, currency = w.best.price, w.best.price.currency
-    fit = fit_for(conn, user_id, w.game["id"])
+    if before_taste:
+        fit = taste.Fit(100, ())
+    fit = fit or fit_for(conn, user_id, w.game["id"])
     return Verdict(deal_score.score(
         price, w.best.regular, usual_regular(conn, w.game["id"], w.best.store, currency, now),
         w.low.price if w.low else None, bool(w.low and w.low.all_time),

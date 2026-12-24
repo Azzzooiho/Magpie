@@ -13,6 +13,7 @@ GAP = 3 * 86400       # not checked for this long: the history shows a hole, not
 MISSES = 2            # a store must be absent twice before its offer counts as ended
 KEY_AGE = 30 * 86400
 STEAM_FRESH = 86400
+SHOWN = 2 * 86400     # a pick nobody has looked at since needs no price
 MANUAL_REST = 600     # "Check now" leaves anything checked in the last ten minutes alone
 
 
@@ -27,17 +28,19 @@ def ask_recheck(conn: sqlite3.Connection, now: int) -> None:
 
 
 def _due(conn: sqlite3.Connection, source: str, now: int, age: int) -> dict[int, int]:
-    """Watched games this source should be asked about: Steam app ID to game ID."""
+    """Watched games, and picks shown lately, that this source should be asked about: Steam app ID to game ID."""
     rows = conn.execute(
-        """SELECT DISTINCT g.id, e.external_id FROM watchlist w
+        """SELECT DISTINCT g.id, e.external_id FROM (
+             SELECT game_id FROM watchlist WHERE state = 'watching' UNION
+             SELECT game_id FROM (SELECT game_id FROM pick_seen WHERE last_at > :shown ORDER BY last_at DESC LIMIT 40)) w
            JOIN games g ON g.id = w.game_id
            JOIN external_ids e ON e.game_id = g.id AND e.source = 'steam'
            LEFT JOIN price_checks c ON c.game_id = g.id AND c.source = :source
-           WHERE w.state = 'watching' AND (c.checked_at IS NULL OR c.recheck OR c.checked_at <= :old
+           WHERE (c.checked_at IS NULL OR c.recheck OR c.checked_at <= :old
              OR EXISTS (SELECT 1 FROM price_state s WHERE s.game_id = g.id AND s.source = :source
                           AND s.available AND s.ends_at <= :now AND s.checked_at < s.ends_at))
            ORDER BY g.id""",
-        {"source": source, "old": now - age, "now": now},
+        {"source": source, "old": now - age, "now": now, "shown": now - SHOWN},
     )
     return {int(r["external_id"]): r["id"] for r in rows}
 

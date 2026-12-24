@@ -18,7 +18,7 @@
 <header class="sky{% if scene %} night{% endif %}"><div class="top">
   <a class="brand" href="/">{{ app_name }}</a>
   <nav aria-label="{{ t('nav.label') }}">
-    {% for id, url in [('home','/'),('watchlist','/watchlist'),('taste','/taste'),('library','/library'),('needs','/needs-a-look'),('settings','/settings')] %}
+    {% for id, url in [('home','/'),('watchlist','/watchlist'),('foryou','/for-you'),('library','/library'),('needs','/needs-a-look'),('settings','/settings')] %}
     {% if id != 'needs' or needs or here == id %}<a href="{{ url }}"{% if here == id %} aria-current="page"{% endif %}>{{ t('nav.' ~ id) }}{% if id == 'needs' and needs %} <span class="count">{{ needs }}</span>{% endif %}</a>{% endif %}
     {% endfor %}
   </nav>

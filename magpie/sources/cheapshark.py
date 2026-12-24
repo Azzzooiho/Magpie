@@ -52,7 +52,8 @@ class CheapShark:
         if not offer.link.startswith(REDIRECT):
             return None
         data = self._http.get_json(
-            NAME, f"{API}/deals", {"id": unquote(offer.link.removeprefix(REDIRECT))}, spacing=2
+            NAME, f"{API}/deals", {"id": unquote(offer.link.removeprefix(REDIRECT))}, spacing=2,
+            not_found_ok=True,  # the deal can end between two calls
         )
         flag = (data.get("gameInfo") or {}).get("steamworks") if isinstance(data, dict) else None
         return {"1": True, "0": False}.get(str(flag))

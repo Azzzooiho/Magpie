@@ -5,7 +5,7 @@ import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 import httpx
 from fastapi import Depends, FastAPI, Form, HTTPException, Query, Request
@@ -18,7 +18,7 @@ from magpie import db as database
 from magpie.config import PRODUCT_NAME, Config
 from magpie.alerts import channels as alert_channels
 from magpie.alerts.base import Message, NotSent
-from magpie.core import alerts, deals, games, matching, settings, taste, watch
+from magpie.core import alerts, catalogue, deals, games, matching, picks, settings, taste, watch
 from magpie.core.prices import ask_recheck, interval, run_prices
 from magpie.core.money import Money
 from magpie.core.sync import SyncReport, run_sync
@@ -39,6 +39,7 @@ CSP = (
 
 
 CHECK_HOURS = (3, 6, 12, 24)
+FILTER_KEYS = ("mood", "genre", "most", "players", "controller", "linux", "since")
 
 
 class NeedsLogin(Exception):
@@ -92,9 +93,18 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
         for user in conn.execute("SELECT id FROM users").fetchall():
             with database.transaction(conn):
                 taste.compute(conn, user["id"], now)
+            picks.refresh_fits(conn, user["id"])
+        if catalogue.due(conn, now):
+            worker.run_soon("catalogue")
         if problem:
             raise problem
         return SyncReport("ok", "taste.done")
+
+    def catalogue_job(conn: sqlite3.Connection, now: int) -> SyncReport:
+        report = catalogue.run_catalogue(conn, store, now)
+        for user in conn.execute("SELECT id FROM users").fetchall():
+            picks.refresh_fits(conn, user["id"])
+        return report
 
     def tidy_job(conn: sqlite3.Connection, now: int) -> SyncReport:
         conn.execute("DELETE FROM sessions WHERE expires_at < ?", (now,))
@@ -105,11 +115,13 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
         conn.execute("DELETE FROM messages WHERE created_at < ?", (old,))
         conn.execute("DELETE FROM alerts WHERE created_at < ? AND state != 'pending'", (old,))
         conn.execute("DELETE FROM deal_episodes WHERE ended_at < ?", (old,))
+        picks.forget_unused(conn, now)
         covers.trim()
         return SyncReport("ok", "tidy.done")
 
     worker = Worker(open_db, [
         Job("sync", 86400, sync_job), Job("taste", 86400, taste_job, 30),
+        Job("catalogue", 86400, catalogue_job, 120),
         Job("prices", interval, prices_job), Job("alerts", 3600, alerts_job, 60), Job("tidy", 86400, tidy_job, 3600),
     ])
 
@@ -309,7 +321,7 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
         address_from(request, conn, user)
         return page(request, "home.html", user=user, here="home", scene=picture, deals=good[:scene.MOST],
                     more=len(good) - scene.MOST, near=on_sale[0] if on_sale and not good else None,
-                    others=len(on_sale) - len(good), checked=checked, prices=prices,
+                    picks=picks.pick(conn, user["id"], now, limit=3), others=len(on_sale) - len(good), checked=checked, prices=prices,
                     steam_id=steam_id, sync=sync, old=checked < now - scene.CERTAIN_FOR,
                     sync_trouble=sync["busy"] or not sync["last"] or sync["last"]["outcome"] != "ok",
                     needs=needs_count(conn, user["id"]))
@@ -510,6 +522,97 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
             return page(request, "_prices.html", prices=job_state(conn, "prices"))
         return RedirectResponse("/watchlist", 303)
 
+    # --- picks --------------------------------------------------------------------------------
+
+    def read_filters(q) -> picks.Filters:
+        """Whatever is in the address, keep only what makes sense."""
+        number = lambda key, low, high: (  # noqa: E731
+            int(q[key]) if q.get(key, "").isdigit() and low <= int(q[key]) <= high else None)
+        return picks.Filters(
+            mood=q.get("mood") if q.get("mood") in picks.MOODS else "", genre=q.get("genre") if q.get("genre") in picks.GENRES else "",
+            most=number("most", 0, 1000), players=q.get("players") if q.get("players") in ("single", "coop") else "",
+            controller=q.get("controller") == "1", linux=q.get("linux") == "1", since=number("since", 1980, 2100))
+
+    @app.get("/for-you")
+    def for_you(request: Request, conn: Db, user: User, said: int = 0):
+        now, f = int(time.time()), read_filters(request.query_params)
+        profile, names = taste.load(conn, user["id"]), dict(conn.execute("SELECT id, name FROM tags").fetchall())
+        found = picks.pick(conn, user["id"], now, f)
+        prices = job_state(conn, "prices")
+        if picks.needs_prices(found, now) and not prices["busy"] and not (prices["last"] and prices["last"]["finished_at"] > now - 600):
+            worker.run_soon("prices")
+            prices = job_state(conn, "prices")
+        just = conn.execute("SELECT f.*, g.title FROM feedback f JOIN games g ON g.id = f.game_id "
+                            "WHERE f.user_id = ? AND f.game_id = ?", (user["id"], said)).fetchone()
+        kept = [(k, v) for k, v in request.query_params.items() if k in FILTER_KEYS and v]
+        return page(request, "foryou.html", user=user, here="foryou", known=profile.known, picks=found, f=f,
+                    loves=[names[t] for t in profile.love_tags if t in names],
+                    drops=[names[t] for t in profile.drop_tags if t in names],
+                    offered=picks.available_filters(conn), genres=[g for g in picks.GENRES if g in names.values()],
+                    moods=picks.MOODS, back=urlencode(kept), just=just, prices=prices, catalogue=catalogue.size(conn),
+                    gathering=job_state(conn, "catalogue"), answers=conn.execute(
+                        "SELECT count(*) FROM feedback WHERE user_id = ?", (user["id"],)).fetchone()[0],
+                    this_year=time.localtime(now).tm_year, needs=needs_count(conn, user["id"]))
+
+    @app.post("/for-you/answer")
+    def for_you_answer(request: Request, conn: Db, user: User, game_id: Annotated[int, Form()],
+                       said: Annotated[str, Form()], reason: Annotated[str, Form()] = "",
+                       back: Annotated[str, Form()] = ""):
+        now = int(time.time())
+        if not conn.execute("SELECT 1 FROM games WHERE id = ?", (game_id,)).fetchone():
+            raise HTTPException(404)
+        if said == "watch":
+            app_id = conn.execute("SELECT external_id FROM external_ids WHERE source = 'steam' AND game_id = ?",
+                                  (game_id,)).fetchone()
+            info, sorry = look_up(request, user, int(app_id[0])) if app_id else (None, None)
+            if sorry or not info:
+                return sorry or RedirectResponse("/for-you", 303)
+            with database.transaction(conn):
+                watch.add(conn, user["id"], info, now)
+                conn.execute("DELETE FROM feedback WHERE user_id = ? AND game_id = ? AND answer = 'not_for_me'",
+                             (user["id"], game_id))
+                taste.compute(conn, user["id"], now)
+            worker.run_soon("prices")
+            return RedirectResponse(f"/games/{game_id}#watching", 303)
+        with database.transaction(conn):
+            if said == "undo":
+                conn.execute("DELETE FROM feedback WHERE user_id = ? AND game_id = ?", (user["id"], game_id))
+            elif said in ("interested", "not_for_me", "played"):
+                picks.answer(conn, user["id"], game_id, said,
+                             reason if said == "not_for_me" and reason in picks.REASONS else "", now)
+            elif said == "loved":  # played somewhere else, and loved it
+                picks.answer(conn, user["id"], game_id, "played", "", now)
+                conn.execute("INSERT OR IGNORE INTO favourites VALUES (?, ?, ?)", (user["id"], game_id, now))
+            else:
+                raise HTTPException(404)
+            taste.compute(conn, user["id"], now)
+        if back == "answers":
+            return RedirectResponse("/for-you/answers", 303)
+        kept = [(k, v) for k, v in parse_qsl(back) if k in FILTER_KEYS]
+        return RedirectResponse("/for-you?" + urlencode(kept + ([] if said == "undo" else [("said", game_id)])), 303)
+
+    @app.get("/for-you/answers")
+    def for_you_answers(request: Request, conn: Db, user: User):
+        return page(request, "answers.html", user=user, here="foryou", found=conn.execute(
+            "SELECT f.*, g.title FROM feedback f JOIN games g ON g.id = f.game_id WHERE f.user_id = ? ORDER BY f.at DESC, f.id DESC",
+            (user["id"],)).fetchall(), needs=needs_count(conn, user["id"]))
+
+    @app.post("/taste/never")
+    def taste_never(conn: Db, user: User, name: Annotated[str, Form()] = "", undo: Annotated[int, Form()] = 0):
+        if undo:
+            conn.execute("DELETE FROM blocked_tags WHERE user_id = ? AND tag_id = ?", (user["id"], undo))
+            return RedirectResponse("/taste#never", 303)
+        row = conn.execute("SELECT id FROM tags WHERE name = ? COLLATE NOCASE", (name.strip(),)).fetchone()
+        if not row:
+            return RedirectResponse("/taste?never=unknown#never", 303)
+        conn.execute("INSERT OR IGNORE INTO blocked_tags VALUES (?, ?, ?)", (user["id"], row["id"], int(time.time())))
+        return RedirectResponse("/taste#never", 303)
+
+    @app.post("/taste/adult")
+    def taste_adult(conn: Db, user: User, show: Annotated[str, Form()] = ""):
+        settings.put(conn, user["id"], "show_adult", "1" if show else "0")
+        return RedirectResponse("/taste#never", 303)
+
     # --- taste --------------------------------------------------------------------------------
 
     @app.get("/taste")
@@ -519,7 +622,10 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
                             (user["id"],)).fetchall()
         decided = {r["tag_id"] for r in mine}
         results, problem = search_games(find)
-        return page(request, "taste.html", user=user, here="taste", known=profile.known,
+        blocked = conn.execute("SELECT t.id, t.name FROM blocked_tags b JOIN tags t ON t.id = b.tag_id "
+                               "WHERE b.user_id = ? ORDER BY t.name", (user["id"],)).fetchall()
+        return page(request, "taste.html", user=user, here="foryou", blocked=blocked,
+                    adult=settings.get(conn, user["id"], "show_adult") == "1", known=profile.known,
                     games=[title for title, _, _ in profile.loved],
                     loves=[(t, names[t]) for t in profile.love_tags if t in names and t not in decided],
                     drops=[(t, names[t]) for t in profile.drop_tags if t in names and t not in decided],

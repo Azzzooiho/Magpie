@@ -12,9 +12,11 @@ It runs on your own server, and your library, playtime and taste stay there.
   enjoy doesn't score high. [How the score works](docs/deal-score.md)
 - **Shows the history:** the lowest known price, and a chart that starts the day you install it.
 - **Learns your taste** from what you play, and lets you correct it.
+- **Recommends games** you're likely to enjoy, each with a reason, a "maybe not" and advice to buy or wait.
+  [How the picks work](docs/recommendations.md)
 - **Sends alerts** to Discord or your phone, with quiet hours, a daily limit and one digest for smaller deals.
 
-Still to come: game recommendations, a monthly budget and guided setup.
+Still to come: a monthly budget and guided setup.
 
 Magpie never buys anything. It only links to the store. Prices are for the United States, in US dollars.
 

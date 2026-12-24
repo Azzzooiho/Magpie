@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}{% import "_pick.html" as p_ with context %}
+{% block title %}{{ t('foryou.title') }}{% endblock %}
+{% block sky %}<h1>{{ t('foryou.title') }}</h1>{% endblock %}
+{% macro reply(p, said, reason='', quiet=true) %}<form method="post" action="/for-you/answer"><input type="hidden" name="game_id" value="{{ p.game_id }}"><input type="hidden" name="back" value="{{ back }}">{% if reason %}<input type="hidden" name="reason" value="{{ reason }}">{% endif %}<button{% if quiet %} class="quiet"{% endif %} name="said" value="{{ said }}" aria-label="{{ t('say.' ~ (reason or said)) }}: {{ p.title }}">{{ t('say.' ~ (reason or said)) }}</button></form>{% endmacro %}
+{% block body %}
+{% if just %}<section class="note said" role="status">
+  <p>{{ t('said.' ~ just.answer ~ ('_' ~ just.reason if just.reason else ''), title=just.title) }}</p>
+  <div class="acts">{% if just.answer == 'not_for_me' and not just.reason %}{% for r in ['genre', 'look', 'price', 'difficulty'] %}{{ reply(just, 'not_for_me', r) }}{% endfor %}{% elif just.reason == 'price' %}{{ reply(just, 'watch', quiet=false) }}{% elif just.answer == 'played' %}{{ reply(just, 'loved') }}{% endif %}{{ reply(just, 'undo') }}</div>
+</section>{% endif %}
+{% if not known %}<section class="card"><h2>{{ t('foryou.unknown') }}</h2><p>{{ t('foryou.unknown_note') }}</p><a class="button" href="/taste#favourites">{{ t('foryou.pick') }}</a></section>
+{% else %}
+<p class="profile">{% if loves %}{{ t('foryou.love') }} <strong>{{ loves[:5]|join(', ') }}</strong>. {% endif %}{% if drops %}{{ t('foryou.drop') }} <strong>{{ drops|join(', ') }}</strong>. {% endif %}<a href="/taste">{{ t('foryou.fix') }}</a>{% if answers %} · <a href="/for-you/answers">{{ t('foryou.answers', n=answers) }}</a>{% endif %}</p>
+<nav class="moods" aria-label="{{ t('foryou.moods') }}"><a href="/for-you"{% if not f.any %} aria-current="true"{% endif %}>{{ t('mood.all') }}</a>{% for id in moods %}<a href="/for-you?mood={{ id }}"{% if f.mood == id %} aria-current="true"{% endif %}>{{ t('mood.' ~ id) }}</a>{% endfor %}</nav>
+<details class="filters"{% if f.genre or f.players or f.controller or f.linux or f.since or f.most is not none %} open{% endif %}><summary>{{ t('filter.title') }}</summary>
+<form method="get" action="/for-you">{% if f.mood %}<input type="hidden" name="mood" value="{{ f.mood }}">{% endif %}
+  <div><label for="genre">{{ t('filter.genre') }}</label><select id="genre" name="genre"><option value="">{{ t('filter.anything') }}</option>{% for g in genres %}<option{% if g == f.genre %} selected{% endif %}>{{ g }}</option>{% endfor %}</select></div>
+  {% if 'most' in offered %}<div><label for="most">{{ t('filter.most') }}</label><select id="most" name="most"><option value="">{{ t('filter.anything') }}</option>{% for n in [0, 5, 10, 15, 20, 30, 40] %}<option value="{{ n }}"{% if n == f.most %} selected{% endif %}>{{ t('filter.under', n=n) if n else t('filter.free') }}</option>{% endfor %}</select></div>{% endif %}
+  {% if 'players' in offered %}<div><label for="players">{{ t('filter.players') }}</label><select id="players" name="players"><option value="">{{ t('filter.anything') }}</option>{% for n in ['single', 'coop'] %}<option value="{{ n }}"{% if n == f.players %} selected{% endif %}>{{ t('filter.' ~ n) }}</option>{% endfor %}</select></div>{% endif %}
+  {% if 'since' in offered %}<div><label for="since">{{ t('filter.since') }}</label><select id="since" name="since"><option value="">{{ t('filter.any_year') }}</option>{% for n in [0, 1, 2, 5, 10] %}<option{% if this_year - n == f.since %} selected{% endif %}>{{ this_year - n }}</option>{% endfor %}</select></div>{% endif %}
+  <div>{% if 'controller' in offered %}<label class="check"><input type="checkbox" name="controller" value="1"{% if f.controller %} checked{% endif %}> {{ t('filter.controller') }}</label>{% endif %}{% if 'linux' in offered %}<label class="check"><input type="checkbox" name="linux" value="1"{% if f.linux %} checked{% endif %}> {{ t('filter.linux') }}</label>{% endif %}</div>
+  <div class="acts"><button>{{ t('filter.show') }}</button>{% if f.any %}<a class="button quiet" href="/for-you">{{ t('filter.clear') }}</a>{% endif %}</div>
+</form></details>
+{% if not picks %}<p class="note">{% if not catalogue or (gathering.busy and catalogue < 1000) %}{{ t('foryou.gathering') }}{% elif f.any %}{{ t('foryou.none_filtered') }}{% else %}{{ t('foryou.none') }}{% endif %}</p>{% endif %}
+<ul class="picks">{% for p in picks %}{% if p.kind != 'safe' and (loop.first or loop.previtem.kind != p.kind) %}<li class="divide"><h2>{{ t('kind_of.' ~ p.kind) }}</h2><p>{{ t('kind_of.' ~ p.kind ~ '_note') }}</p></li>{% endif %}
+<li class="pick" id="g{{ p.game_id }}">{{ m.cover(p.w.game) }}
+  <div class="tell"><h3><a href="/games/{{ p.game_id }}">{{ p.title }}</a>{% if p.answer == 'interested' %} <span class="tag">{{ t('say.interested') }}</span>{% endif %}</h3>
+  <p>{{ p_.why(p) }}</p><p class="hint">{{ p_.but(p) }}</p>
+  <details><summary>{{ t('rank.how', n=p.score) }}</summary><p class="hint">{{ t('rank.parts', fit=p.fit, reviews=p.reviews, percent=p.percent, total='{:,}'.format(p.total), price=p.price_points) }}</p></details></div>
+  {{ p_.price(p) }}
+  <div class="acts">{% if p.answer != 'interested' %}{{ reply(p, 'interested') }}{% endif %}{{ reply(p, 'not_for_me') }}{{ reply(p, 'played') }}{{ reply(p, 'watch') }}</div>
+</li>{% endfor %}</ul>
+{% if picks %}{% include "_prices.html" %}{% endif %}
+{% endif %}
+{% endblock %}

@@ -186,3 +186,11 @@ def test_a_bundle_or_edition_never_passes_for_the_game(http, internet, change, p
     internet.replies["include_all_purchase_options"] = raw
     offers = SteamStore(http).prices([892970])[892970].offers
     assert [o.price.minor for o in offers] == ([] if price is None else [price])
+
+
+def test_a_deal_that_just_ended_is_unknown_not_an_error(http, internet):
+    from magpie.sources.base import StorePrice
+    from magpie.sources.cheapshark import REDIRECT, CheapShark
+    internet.replies["cheapshark.com/api/1.0/deals"] = httpx.Response(404, json=[])
+    offer = StorePrice(1, "Fanatical", None, None, f"{REDIRECT}abc")
+    assert CheapShark(http).gives_steam_key(offer) is None
