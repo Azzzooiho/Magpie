@@ -6,8 +6,10 @@ class only takes the handful of games being watched or shown.
 """
 from __future__ import annotations
 
+from urllib.parse import unquote
+
 from magpie.core.money import Money
-from magpie.sources.base import PriceHistoryLow, SourceError, StorePrice
+from magpie.sources.base import PriceAnswer, PriceHistoryLow, SourceError, StorePrice
 from magpie.sources.http import PoliteClient
 
 API = "https://www.cheapshark.com/api/1.0"
@@ -23,30 +25,50 @@ STORES = {
 }
 
 
+# Stores whose games run on their own platform. The rest sell keys, usually for Steam.
+OWN_PLATFORM = {"Steam", "GOG", "Epic Games Store", "Ubisoft Store"}
+REDIRECT = "https://www.cheapshark.com/redirect?dealID="
+
+
 class CheapShark:
+    name = NAME
+
     def __init__(self, http: PoliteClient):
         self._http = http
 
     def find(self, app_id: int) -> str | None:
         """CheapShark's own ID for a Steam app, matched by app ID and never by title."""
         rows = self._http.get_json(
-            NAME, f"{API}/games", {"steamAppID": app_id}, ttl=7 * 86400, spacing=2
+            NAME, f"{API}/games", {"steamAppID": app_id}, ttl=7 * 86400, spacing=2,
+            not_found_ok=True,  # an unknown game is 404 with an empty list
         )
         if not isinstance(rows, list):
             raise SourceError(NAME, "changed", "Expected a list of games")
         ids = {str(r["gameID"]) for r in rows if str(r.get("steamAppID")) == str(app_id)}
         return ids.pop() if len(ids) == 1 else None
 
-    def prices(
-        self, ids: dict[str, int]
-    ) -> dict[int, tuple[list[StorePrice], PriceHistoryLow | None]]:
-        """`ids` maps CheapShark IDs to Steam app IDs."""
-        result = {}
+    def gives_steam_key(self, offer: StorePrice) -> bool | None:
+        """CheapShark's best guess at whether this game's keys activate on Steam."""
+        if not offer.link.startswith(REDIRECT):
+            return None
+        data = self._http.get_json(
+            NAME, f"{API}/deals", {"id": unquote(offer.link.removeprefix(REDIRECT))}, spacing=2
+        )
+        flag = (data.get("gameInfo") or {}).get("steamworks") if isinstance(data, dict) else None
+        return {"1": True, "0": False}.get(str(flag))
+
+    def prices(self, app_ids: list[int]) -> dict[int, PriceAnswer]:
+        ids, result = {}, {}
+        for app_id in app_ids:
+            if key := self.find(app_id):
+                ids[key] = app_id
+            else:
+                result[app_id] = PriceAnswer()
         keys = sorted(ids)
         for start in range(0, len(keys), MAX_GAMES):
             data = self._http.get_json(
                 NAME, f"{API}/games", {"ids": ",".join(keys[start : start + MAX_GAMES])},
-                ttl=1800, spacing=2,
+                spacing=2,
             )
             if not isinstance(data, dict):
                 if data == []:
@@ -60,13 +82,13 @@ class CheapShark:
         return result
 
     @staticmethod
-    def _read(app_id: int, game: dict) -> tuple[list[StorePrice], PriceHistoryLow | None]:
+    def _read(app_id: int, game: dict) -> PriceAnswer:
         try:
             offers = [
                 StorePrice(
                     app_id, STORES[d["storeID"]], Money.parse(d["price"], CURRENCY),
                     Money.parse(d["retailPrice"], CURRENCY),
-                    f"https://www.cheapshark.com/redirect?dealID={d['dealID']}",
+                    f"{REDIRECT}{d['dealID']}",
                 )
                 for d in game.get("deals", [])
                 if d.get("storeID") in STORES
@@ -78,4 +100,4 @@ class CheapShark:
             )
         except (KeyError, ValueError) as exc:
             raise SourceError(NAME, "changed", f"Unreadable price: {exc}") from None
-        return offers, lowest
+        return PriceAnswer(tuple(offers), lowest)

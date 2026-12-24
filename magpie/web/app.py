@@ -8,7 +8,7 @@ from typing import Annotated
 from urllib.parse import urlsplit
 
 import httpx
-from fastapi import Depends, FastAPI, Form, Query, Request
+from fastapi import Depends, FastAPI, Form, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -16,14 +16,17 @@ from fastapi.templating import Jinja2Templates
 
 from magpie import db as database
 from magpie.config import PRODUCT_NAME, Config
-from magpie.core import games, matching, settings
+from magpie.core import games, matching, settings, watch
+from magpie.core.prices import ask_recheck, interval, run_prices
+from magpie.core.money import Money
 from magpie.core.sync import SyncReport, run_sync
 from magpie.jobs.worker import Job, Worker
 from magpie.sources.base import SourceError
+from magpie.sources.cheapshark import CheapShark
 from magpie.sources.http import PoliteClient
 from magpie.sources.steam_store import SteamStore
 from magpie.sources.steam_web import SteamWeb
-from magpie.web import auth, text
+from magpie.web import auth, chart, text
 from magpie.web.covers import Covers
 
 HERE = Path(__file__).parent
@@ -31,6 +34,9 @@ CSP = (
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; "
     "connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 )
+
+
+CHECK_HOURS = (3, 6, 12, 24)
 
 
 class NeedsLogin(Exception):
@@ -52,13 +58,18 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
     http = PoliteClient(open_db, transport)
     steam = SteamWeb(http, config.steam_api_key)
     store = SteamStore(http)
+    shops = [store, CheapShark(http)]
     covers = Covers(config.cover_dir, transport)
 
     def sync_job(conn: sqlite3.Connection, now: int) -> SyncReport:
         report = SyncReport("stopped", "sync.no_profile")
         for user in conn.execute("SELECT id FROM users").fetchall():
             report = run_sync(conn, user["id"], steam, store, now)
+            worker.run_soon("prices")  # newly wished games shouldn't wait hours for a price
         return report
+
+    def prices_job(conn: sqlite3.Connection, now: int) -> SyncReport:
+        return run_prices(conn, shops, now)
 
     def tidy_job(conn: sqlite3.Connection, now: int) -> SyncReport:
         conn.execute("DELETE FROM sessions WHERE expires_at < ?", (now,))
@@ -68,7 +79,9 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
         covers.trim()
         return SyncReport("ok", "tidy.done")
 
-    worker = Worker(open_db, [Job("sync", 86400, sync_job), Job("tidy", 86400, tidy_job, 3600)])
+    worker = Worker(open_db, [
+        Job("sync", 86400, sync_job), Job("prices", interval, prices_job), Job("tidy", 86400, tidy_job, 3600),
+    ])
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -87,7 +100,7 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
     app.state.worker, app.state.open_db = worker, open_db
     templates = Jinja2Templates(directory=str(HERE / "templates"))
     templates.env.globals.update(
-        t=text.t, ago=text.ago, playtime=text.playtime, day=text.day, app_name=PRODUCT_NAME
+        t=text.t, ago=text.ago, playtime=text.playtime, day=text.day, rough_day=text.rough_day, app_name=PRODUCT_NAME
     )
 
     # --- security -----------------------------------------------------------------------------
@@ -228,16 +241,16 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
 
     # --- pages --------------------------------------------------------------------------------
 
-    def sync_state(conn) -> dict:
-        job = conn.execute("SELECT * FROM jobs WHERE name = 'sync'").fetchone()
+    def job_state(conn, name: str) -> dict:
+        job = conn.execute("SELECT * FROM jobs WHERE name = ?", (name,)).fetchone()
         last = conn.execute(
-            "SELECT * FROM job_runs WHERE job = 'sync' AND outcome != 'running' ORDER BY id DESC LIMIT 1"
+            "SELECT * FROM job_runs WHERE job = ? AND outcome != 'running' ORDER BY id DESC LIMIT 1", (name,)
         ).fetchone()
         good = conn.execute(
-            "SELECT max(finished_at) FROM job_runs WHERE job = 'sync' AND outcome = 'ok'"
+            "SELECT max(finished_at) FROM job_runs WHERE job = ? AND outcome = 'ok'", (name,)
         ).fetchone()[0]
         busy = bool(job and (job["running_since"] or job["next_run"] <= time.time()))
-        state = {"busy": busy, "last": last, "good": good, "message": "", "shrank": "", "now": 0}
+        state = {"busy": busy, "next": job["next_run"] if job else None, "last": last, "good": good, "message": "", "shrank": "", "now": 0}
         if last:
             args = json.loads(last["message_args"])
             if "source" in args:
@@ -266,9 +279,22 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
                       (SELECT count(DISTINCT game_id) FROM watchlist WHERE user_id = :u
                          AND state = 'watching') wished""", {"u": user["id"]}
         ).fetchone()
+        deals = [w for w in watch.overview(conn, user["id"], int(time.time()))
+                 if w.best and w.best.discount and not w.muted and not w.snoozed]
         return page(request, "home.html", user=user, here="home", played=played, count=count,
-                    steam_id=settings.get(conn, user["id"], "steam_id"), sync=sync_state(conn),
+                    deals=deals[:6], prices=job_state(conn, "prices"),
+                    steam_id=settings.get(conn, user["id"], "steam_id"), sync=job_state(conn, "sync"),
                     needs=needs_count(conn, user["id"]))
+
+    def search_games(find: str) -> tuple[list | None, str]:
+        if not find.strip():
+            return None, ""
+        try:
+            order = store.search(find.strip()[:80])[:12]
+            found = store.details(order)
+            return [found[a] for a in order if a in found], ""
+        except SourceError as exc:
+            return None, explain(exc)
 
     @app.get("/library")
     def library(request: Request, conn: Db, user: User, find: str = ""):
@@ -279,34 +305,27 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
                FROM library l JOIN games g ON g.id = l.game_id WHERE l.user_id = ?
                GROUP BY g.id ORDER BY max(l.minutes_total) DESC, g.title COLLATE NOCASE""", (user["id"],)
         ).fetchall()
-        wished = conn.execute(
-            """SELECT g.id, g.title, g.kind, g.edition, g.cover, g.release_state, g.release_date
-               FROM watchlist w JOIN games g ON g.id = w.game_id
-               WHERE w.user_id = ? AND w.state = 'watching'
-               GROUP BY g.id ORDER BY min(w.steam_priority), g.title COLLATE NOCASE""", (user["id"],)
-        ).fetchall()
-        results, problem = None, ""
-        if find.strip():
-            try:
-                order = store.search(find.strip()[:80])[:12]
-                found = store.details(order)
-                results = [found[a] for a in order if a in found]
-            except SourceError as exc:
-                problem = explain(exc)
-        return page(request, "library.html", user=user, here="library", owned=owned, wished=wished,
-                    find=find, results=results, problem=problem, sync=sync_state(conn),
+        results, problem = search_games(find)
+        return page(request, "library.html", user=user, here="library", owned=owned,
+                    find=find, results=results, problem=problem, sync=job_state(conn, "sync"),
                     needs=needs_count(conn, user["id"]))
 
-    @app.post("/library/add")
-    def library_add(request: Request, conn: Db, user: User, app_id: Annotated[int, Form()]):
+    def look_up(request: Request, user, app_id: int):
+        """The game's details, or a page that explains why there are none."""
         try:
             info = store.details([app_id]).get(app_id)
         except SourceError as exc:
-            return page(request, "message.html", 502, user=user, title=text.t("error.title"),
-                        body=explain(exc))
-        if not info:
-            return page(request, "message.html", 404, user=user, title=text.t("error.404.title"),
-                        body=text.t("library.no_such_game"))
+            return None, page(request, "message.html", 502, user=user, title=text.t("error.title"),
+                              body=explain(exc))
+        return info, None if info else page(
+            request, "message.html", 404, user=user, title=text.t("error.404.title"),
+            body=text.t("library.no_such_game"))
+
+    @app.post("/library/add")
+    def library_add(request: Request, conn: Db, user: User, app_id: Annotated[int, Form()]):
+        info, sorry = look_up(request, user, app_id)
+        if sorry:
+            return sorry
         with database.transaction(conn):
             games.add_owned_by_hand(conn, user["id"], info, int(time.time()))
         return RedirectResponse("/library", 303)
@@ -316,6 +335,143 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
         with database.transaction(conn):
             games.remove_owned_by_hand(conn, user["id"], game_id, int(time.time()))
         return RedirectResponse("/library", 303)
+
+    # --- watchlist and game pages -------------------------------------------------------------
+
+    @app.get("/watchlist")
+    def watchlist(request: Request, conn: Db, user: User, sort: str = "sale", find: str = ""):
+        sort = sort if sort in watch.SORTS else "sale"
+        results, problem = search_games(find)
+        known = {
+            int(r["external_id"]): "owned" if r["owned"] else "watching"
+            for r in conn.execute(
+                """SELECT e.external_id,
+                     EXISTS (SELECT 1 FROM library l WHERE l.game_id = e.game_id AND l.user_id = :u) owned
+                   FROM external_ids e WHERE e.source = 'steam' AND (
+                     EXISTS (SELECT 1 FROM library l WHERE l.game_id = e.game_id AND l.user_id = :u)
+                     OR EXISTS (SELECT 1 FROM watchlist w WHERE w.game_id = e.game_id AND w.user_id = :u
+                                  AND w.state = 'watching'))""", {"u": user["id"]})
+        }
+        return page(request, "watchlist.html", user=user, here="watchlist", sort=sort, sorts=watch.SORTS,
+                    games=watch.overview(conn, user["id"], int(time.time()), sort), find=find,
+                    results=results, problem=problem, known=known, prices=job_state(conn, "prices"),
+                    needs=needs_count(conn, user["id"]))
+
+    @app.post("/watchlist/add")
+    def watchlist_add(request: Request, conn: Db, user: User, app_id: Annotated[int, Form()]):
+        info, sorry = look_up(request, user, app_id)
+        if sorry:
+            return sorry
+        with database.transaction(conn):
+            game_id, _ = watch.add(conn, user["id"], info, int(time.time()))
+        worker.run_soon("prices")
+        return RedirectResponse(f"/games/{game_id}", 303)
+
+    @app.post("/watchlist/remove")
+    def watchlist_remove(conn: Db, user: User, game_id: Annotated[int, Form()]):
+        watch.remove(conn, user["id"], game_id, int(time.time()))
+        return RedirectResponse("/watchlist", 303)
+
+    @app.post("/watchlist/target")
+    def watchlist_target(request: Request, conn: Db, user: User, game_id: Annotated[int, Form()],
+                         target: Annotated[str, Form()] = ""):
+        problem, saved = save_target(conn, user, game_id, target), False
+        if not problem:
+            saved = True
+        elif not request.headers.get("hx-request"):
+            return page(request, "message.html", 400, user=user, title=text.t("error.title"), body=problem)
+        if not request.headers.get("hx-request"):
+            return RedirectResponse("/watchlist", 303)
+        return page(request, "_target.html", w=the_game(conn, user, game_id), typed=target if problem else None,
+                    problem=problem, saved=saved)
+
+    def save_target(conn, user, game_id: int, typed: str) -> str:
+        the_game(conn, user, game_id)
+        try:
+            amount = watch.read_price(typed, settings.get(conn, user["id"], "currency"))
+        except ValueError:
+            return text.t("watch.bad_price")
+        watch.change(conn, user["id"], game_id, target_minor=amount.minor if amount else None,
+                     target_currency=amount.currency if amount else None)
+        return ""
+
+    def the_game(conn, user, game_id: int) -> watch.Watch:
+        found = watch.load(conn, user["id"], game_id, int(time.time()))
+        if not found:
+            raise HTTPException(404)
+        return found
+
+    def game_page(request, conn, user, game_id: int, status: int = 200, **more):
+        w, now = the_game(conn, user, game_id), int(time.time())
+        currency = settings.get(conn, user["id"], "currency")
+        points = watch.timeline(conn, game_id, currency, w.stores)
+        low_label = low_text(w)
+        charts = [chart.draw(points, w.low.price if w.low else None, low_label, currency, now, width)
+                  for width in (760, 360)] if points and now - points[0][0] > 86400 else []
+        history = [(at, Money(p, currency) if p is not None else None) for at, p in reversed(points)]
+        tags = conn.execute(
+            "SELECT t.name FROM game_tags g JOIN tags t ON t.id = g.tag_id WHERE g.game_id = ? "
+            "ORDER BY g.weight DESC LIMIT 8", (game_id,)).fetchall()
+        app_id = conn.execute(
+            "SELECT external_id FROM external_ids WHERE game_id = ? AND source = 'steam'", (game_id,)
+        ).fetchone()
+        return page(request, "game.html", status, user=user, here="", w=w, g=w.game,
+                    usual_min=int(settings.get(conn, user["id"], "min_discount")), charts=charts,
+                    history=history[:40], low_label=low_label, tags=tags,
+                    app_id=app_id["external_id"] if app_id else None, all_stores=watch.ALL_STORES,
+                    review=conn.execute("SELECT * FROM reviews WHERE game_id = ?", (game_id,)).fetchone(),
+                    prices=job_state(conn, "prices"), needs=needs_count(conn, user["id"]), **more)
+
+    def low_text(w: watch.Watch) -> str:
+        if not w.low:
+            return text.t("low.unknown")
+        if w.low.all_time and w.low.price.minor == 0:
+            return text.t("low.free", when=text.day(w.low.at))
+        return text.t("low.ever" if w.low.all_time else "low.here", price=w.low.price, when=text.day(w.low.at),
+                      since=text.day(w.since))
+
+    templates.env.globals.update(low_text=low_text)
+
+    @app.get("/games/{game_id}")
+    def game(request: Request, conn: Db, user: User, game_id: int):
+        return game_page(request, conn, user, game_id)
+
+    @app.post("/games/{game_id}/watching")
+    def game_settings(request: Request, conn: Db, user: User, game_id: int,
+                      target: Annotated[str, Form()] = "", min_discount: Annotated[str, Form()] = "",
+                      priority: Annotated[int, Form()] = 2, muted: Annotated[bool, Form()] = False,
+                      stores: Annotated[list[str], Form()] = []):  # noqa: B006 - read only
+        if problem := save_target(conn, user, game_id, target):
+            return game_page(request, conn, user, game_id, 400, problem=problem, typed=target)
+        chosen = frozenset(stores) & frozenset(watch.ALL_STORES)
+        usual = watch.usual_stores(conn, user["id"])
+        watch.change(
+            conn, user["id"], game_id, priority=priority if priority in (1, 2, 3) else 2, muted=muted,
+            min_discount=min(int(min_discount), 95) if min_discount.isdecimal() else None,
+            stores="|".join(sorted(chosen)) if chosen and chosen != usual else None)
+        return RedirectResponse(f"/games/{game_id}?saved=1", 303)
+
+    @app.post("/games/{game_id}/snooze")
+    def game_snooze(conn: Db, user: User, game_id: int, on: Annotated[bool, Form()]):
+        best = the_game(conn, user, game_id).best
+        watch.change(conn, user["id"], game_id, snoozed_minor=best.price.minor if on and best else None)
+        return RedirectResponse(f"/games/{game_id}", 303)
+
+    @app.get("/prices")
+    def prices_box(request: Request, conn: Db, user: User):
+        state = job_state(conn, "prices")
+        reply = page(request, "_prices.html", prices=state)
+        if not state["busy"]:
+            reply.headers["HX-Refresh"] = "true"  # show the new prices
+        return reply
+
+    @app.post("/prices")
+    def prices_now(request: Request, conn: Db, user: User):
+        ask_recheck(conn, int(time.time()))
+        worker.run_soon("prices")
+        if request.headers.get("hx-request"):
+            return page(request, "_prices.html", prices=job_state(conn, "prices"))
+        return RedirectResponse("/watchlist", 303)
 
     @app.get("/needs-a-look")
     def needs(request: Request, conn: Db, user: User):
@@ -343,7 +499,7 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
 
     @app.get("/sync")
     def sync_box(request: Request, conn: Db, user: User, was_busy: Annotated[int, Query()] = 0):
-        state = sync_state(conn)
+        state = job_state(conn, "sync")
         reply = page(request, "_sync.html", sync=state, steam_id=settings.get(conn, user["id"], "steam_id"))
         if was_busy and not state["busy"]:
             reply.headers["HX-Refresh"] = "true"  # show the freshly imported games
@@ -356,7 +512,7 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
             settings.put(conn, user["id"], f"accept_{accept.split('_')[0]}_drop", str(count))
         worker.run_soon("sync")
         if request.headers.get("hx-request"):
-            return page(request, "_sync.html", sync=sync_state(conn),
+            return page(request, "_sync.html", sync=job_state(conn, "sync"),
                         steam_id=settings.get(conn, user["id"], "steam_id"))
         return RedirectResponse("/", 303)
 
@@ -366,7 +522,10 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
         return page(request, "settings.html", status, user=user, here="settings",
                     has_key=bool(config.steam_api_key), needs=needs_count(conn, user["id"]),
                     steam_id=settings.get(conn, user["id"], "steam_id"),
-                    steam_name=settings.get(conn, user["id"], "steam_name"), **more)
+                    steam_name=settings.get(conn, user["id"], "steam_name"), all_stores=watch.ALL_STORES,
+                    stores=watch.usual_stores(conn, user["id"]), hours=CHECK_HOURS,
+                    chosen={k: int(settings.get(conn, user["id"], k))
+                            for k in ("check_hours", "target_percent", "min_discount")}, **more)
 
     @app.get("/settings")
     def settings_view(request: Request, conn: Db, user: User):
@@ -387,6 +546,23 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
             return settings_page(request, conn, user, steam_good=text.t("steam.good", name=found.name))
         key = "sync.library_hidden" if found.is_public else "sync.private_profile"
         return settings_page(request, conn, user, steam_problem=text.t(key))
+
+    @app.post("/settings/prices")
+    def settings_prices(request: Request, conn: Db, user: User, target_percent: Annotated[int, Form()],
+                        min_discount: Annotated[int, Form()], check_hours: Annotated[int, Form()],
+                        stores: Annotated[list[str], Form()] = []):  # noqa: B006 - read only
+        chosen = frozenset(stores) & frozenset(watch.ALL_STORES)
+        if not chosen:
+            return settings_page(request, conn, user, 400, prices_problem=text.t("settings.need_store"))
+        with database.transaction(conn):
+            # "Every store" is saved as such, so a store added by an update is included.
+            everything = chosen == frozenset(watch.ALL_STORES)
+            settings.put(conn, user["id"], "stores", "" if everything else "|".join(sorted(chosen)))
+            settings.put(conn, user["id"], "target_percent", str(min(max(target_percent, 5), 95)))
+            settings.put(conn, user["id"], "min_discount", str(min(max(min_discount, 0), 95)))
+            settings.put(conn, user["id"], "check_hours", str(check_hours if check_hours in CHECK_HOURS else 6))
+        worker.reschedule("prices")
+        return settings_page(request, conn, user, prices_saved=True)
 
     @app.post("/settings/password")
     def settings_password(request: Request, conn: Db, user: User, current: Annotated[str, Form()],

@@ -100,9 +100,10 @@ def test_only_local_addresses_by_default(tmp_path, internet, address, allowed):
 
 def test_steam_setup_sync_and_pages(synced):
     home = synced.get("/").text
-    assert "4 games in your library" in home and "2 games on your wishlist" in home
+    assert "4 games in your library" in home and "2 games on your watchlist" in home
     library = synced.get("/library").text
-    assert "Valheim" in library and "Not out yet" in library and "DLC" in library
+    watching = synced.get("/watchlist").text
+    assert "Valheim" in library and "Not out yet" in watching and "DLC" in watching
     needs = synced.get("/needs-a-look").text
     assert "Vanished Game" in needs
     for page in (home, library, needs, synced.get("/settings").text):

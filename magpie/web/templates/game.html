@@ -1,0 +1,58 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}{{ g.title }}{% endblock %}
+{% block sky %}<h1>{{ g.title }}</h1>{% endblock %}
+{% block body %}
+<section class="lead">
+  {{ m.cover(g) }}
+  <div>
+    {% if w.owned %}<p class="note">{{ t('game.owned') }}</p>{% endif %}
+    {% if w.best or w.watching %}{{ m.price(w) }}{% endif %}
+    {% if w.best and w.low %}<p class="verdict">{% if w.low.price.minor == 0 and w.best.price.minor %}{{ t('game.verdict.free_before', when=day(w.low.at)) }}{% elif not w.best.discount %}{{ t('game.verdict.full') }} {{ low_label }}.{% elif w.above_low.minor <= 0 %}{{ t('game.verdict.low') }}{% elif w.low.all_time %}{{ t('game.verdict.above', gap=w.above_low) }}{% else %}{{ t('game.verdict.above_here', gap=w.above_low, since=day(w.since)) }}{% endif %}</p>{% endif %}
+    {% if w.best %}<p><a class="button" href="{{ w.best.link }}" rel="noreferrer">{{ t('game.go', store=w.best.store) }}</a></p>{% endif %}
+    {% if not w.watching and not w.owned and app_id %}<form method="post" action="/watchlist/add"><input type="hidden" name="app_id" value="{{ app_id }}"><button>{{ t('game.watch') }}</button></form>{% endif %}
+    {% if w.watching %}{% include "_prices.html" %}{% endif %}
+  </div>
+</section>
+<section>
+  <p>{{ g.description }}</p>
+  <p>{{ m.kind(g) }}{% for x in tags %}<span class="tag">{{ x.name }}</span>{% endfor %}</p>
+  <p class="hint">{% if g.developer %}{{ t('game.by', who=g.developer) }}. {% endif %}{% if g.release_state == 'released' %}{{ t('game.released', when=day(g.release_date)) }}. {% elif g.release_state == 'coming_soon' %}{{ t('status.coming_soon') }}. {% elif g.release_state == 'delisted' %}{{ t('status.delisted') }}. {% endif %}{% if review %}{{ t('game.reviews', percent=review.percent_positive, total='{:,}'.format(review.total)) }}.{% else %}{{ t('game.no_reviews') }}.{% endif %}</p>
+  {% if app_id %}<p><a href="https://store.steampowered.com/app/{{ app_id }}/" rel="noreferrer">{{ t('game.steam_page') }}</a></p>{% endif %}
+</section>
+{% if w.offers %}<section>
+  <h2>{{ t('game.stores') }}</h2>
+  <ul class="stores">
+  {% for o in w.offers %}<li{% if not o.current or not o.allowed %} class="dim"{% endif %}>
+    <div><strong>{{ o.store }}</strong><span class="hint">{{ t('game.activates') }}: {{ t('act.' ~ o.activates, store=o.store) }}</span></div>
+    <div class="cost"><strong>{{ o.price }}</strong>{% if o.discount %} <s>{{ o.regular }}</s> <span class="off">{{ t('watch.off', n=o.discount) }}</span>{% endif %}</div>
+    <span class="hint">{% if o.ends_at and not o.current %}{{ t('game.over') }}{% elif not o.current %}{{ t('game.old', when=ago(o.checked_at)) }}{% else %}{% if o.discount %}{{ t('game.ends', when=day(o.ends_at)) if o.ends_at else t('game.no_end') }}. {% endif %}{{ t('watch.checked', when=ago(o.checked_at)) }}{% endif %}{% if not o.allowed %}. {{ t('game.not_yours') }}{% endif %}</span>
+    <a class="button quiet" href="{{ o.link }}" rel="noreferrer">{{ t('game.go', store=o.store) }}</a>
+  </li>{% endfor %}
+  </ul>
+  <p class="hint">{{ t('settings.currency') }} {{ t('game.other_note') }}</p>
+</section>{% endif %}
+{% if w.watching or history %}<section>
+  <h2>{{ t('chart.title') }}</h2>
+  {% if charts %}<div class="wide">{{ charts[0] }}</div><div class="narrow">{{ charts[1] }}</div><p class="hint">{{ t('chart.note', when=day(w.since)) }}</p>
+  {% elif history %}<p>{{ t('chart.new', when=day(w.since)) }}</p><p>{{ low_label }}</p>{% else %}<p>{{ t('chart.none') }}</p>{% endif %}
+  {% if charts %}<details><summary>{{ t('chart.table') }}</summary><table><thead><tr><th>{{ t('chart.when') }}</th><th>{{ t('chart.price') }}</th></tr></thead><tbody>{% for at, p in history %}<tr><td>{{ day(at) }}</td><td>{{ p or t('chart.unknown') }}</td></tr>{% endfor %}</tbody></table><p class="hint">{{ low_label }}</p></details>{% endif %}
+</section>{% endif %}
+{% if w.watching %}<section class="card" id="watching">
+  <h2>{{ t('game.watching') }}</h2>
+  {{ m.problem(problem) }}{% if request.query_params.get('saved') and not problem %}<p class="note" role="status">{{ t('settings.saved') }}</p>{% endif %}
+  <p class="hint">{{ t('game.alerts_later') }}</p>
+  <form method="post" action="/games/{{ g.id }}/watching">
+    <label for="target">{{ t('watch.target') }}</label>
+    <input id="target" name="target" inputmode="decimal" autocomplete="off" aria-describedby="target-hint" value="{{ typed if typed else (w.target if w.own_target else '') }}" placeholder="{{ w.target or '' }}"><p class="hint" id="target-hint">{{ t('watch.target_hint') }}</p>
+    <label for="min_discount">{{ t('game.min_discount') }}</label>
+    <select id="min_discount" name="min_discount"><option value="">{{ t('game.usual', n=usual_min) }}</option>{% for n in [0, 10, 25, 33, 50, 66, 75, 90] %}<option value="{{ n }}"{% if w.own_min_discount and w.min_discount == n %} selected{% endif %}>{{ n }}%</option>{% endfor %}</select>
+    <label for="priority">{{ t('game.priority') }}</label>
+    <select id="priority" name="priority">{% for n in [1, 2, 3] %}<option value="{{ n }}"{% if w.priority == n %} selected{% endif %}>{{ t('priority.' ~ n) }}</option>{% endfor %}</select>
+    <fieldset><legend>{{ t('game.pick_stores') }}</legend>{{ m.stores(all_stores, w.stores) }}</fieldset>
+    <label class="check"><input type="checkbox" name="muted" value="1"{% if w.muted %} checked{% endif %}> {{ t('game.mute') }}</label>
+    <button>{{ t('watch.save') }}</button>
+  </form>
+  {% if w.snoozed or (w.best and w.best.discount) %}<form method="post" action="/games/{{ g.id }}/snooze"><input type="hidden" name="on" value="{{ 0 if w.snoozed else 1 }}"><button class="quiet">{{ t('game.unsnooze' if w.snoozed else 'game.snooze') }}</button><p class="hint">{{ t('game.snooze_note') }}</p></form>{% endif %}
+  {% if w.by_hand %}<form method="post" action="/watchlist/remove"><input type="hidden" name="game_id" value="{{ g.id }}"><button class="quiet">{{ t('game.stop') }}</button></form>{% else %}<p class="hint">{{ t('game.steam_wish') }}</p>{% endif %}
+</section>{% endif %}
+{% endblock %}

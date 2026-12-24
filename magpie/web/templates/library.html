@@ -1,20 +1,12 @@
-{% extends "base.html" %}{% import "_macros.html" as m %}
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
 {% block title %}{{ t('library.title') }}{% endblock %}
+{% block sky %}<h1>{{ t('library.title') }}</h1>{% endblock %}
 {% block body %}
-<h1>{{ t('library.title') }}</h1>
-<section id="wished">
-  <h2>{{ t('library.wished') }} <span class="count">{{ wished|length }}</span></h2>
-  {% if not wished %}<p>{{ t('library.wished_empty') }}</p>{% endif %}
-  <ul class="shelf">
-  {% for g in wished %}<li>{{ m.cover(g) }}<strong>{{ g.title }}</strong><span>{{ m.kind(g) }}</span>
-    <span class="hint">{% if g.release_state == 'released' %}{{ t('library.released', date=day(g.release_date)) }}{% elif g.release_state == 'coming_soon' %}{{ t('library.coming') }}{% elif g.release_state == 'delisted' %}{{ t('library.delisted') }}{% else %}{{ t('library.unknown_release') }}{% endif %}</span></li>{% endfor %}
-  </ul>
-</section>
 <section>
   <h2>{{ t('library.owned') }} <span class="count">{{ owned|length }}</span></h2>
   {% if not owned %}<p>{{ t('library.empty') }}</p>{% endif %}
   <ul class="shelf">
-  {% for g in owned %}<li>{{ m.cover(g) }}<strong>{{ g.title }}</strong>
+  {% for g in owned %}<li>{{ m.cover(g) }}<strong><a href="/games/{{ g.id }}">{{ g.title }}</a></strong>
     <span>{{ m.kind(g) }}{% if g.by_hand %}<span class="tag">{{ t('library.by_hand') }}</span>{% endif %}</span>
     <span class="hint">{{ playtime(g.minutes_total) }}{% if g.last_played %}, {{ t('play.last', when=ago(g.last_played)) }}{% endif %}</span>
     {% if g.missing_since %}<span class="hint">{{ t('library.missing', when=ago(g.missing_since)) }}</span>{% endif %}

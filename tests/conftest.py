@@ -33,10 +33,12 @@ class FakeInternet:
             "ResolveVanityURL": {"response": {"steamid": STEAM_ID, "success": 1}},
             "GetOwnedGames": sample("owned.json"),
             "GetWishlist": sample("wishlist.json"),
+            "include_all_purchase_options": sample("steam_prices.json"),
             "GetItems": sample("store_items.json"),
             "GetTagList": sample("tags.json"),
             "storesearch": sample("search.json"),
             "steamAppID": sample("cheapshark_find.json"),
+            "cheapshark.com/api/1.0/deals": {"gameInfo": {"steamworks": "1"}},
             "cheapshark.com/api/1.0/games": sample("cheapshark_games.json"),
         }
 
@@ -103,6 +105,13 @@ def http(db_path, internet, clock):
 @pytest.fixture
 def user_id(conn):
     return conn.execute("INSERT INTO users VALUES (1, 'sam', 'x', 0)").lastrowid
+
+
+@pytest.fixture(autouse=True)
+def no_real_waiting(monkeypatch):
+    """Spacing and back-off are tested with a fake clock; page tests needn't sit through them."""
+    from functools import partial
+    monkeypatch.setattr("magpie.web.app.PoliteClient", partial(PoliteClient, sleep=lambda seconds: None))
 
 
 def make_app(folder, internet, **changes):

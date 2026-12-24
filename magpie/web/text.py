@@ -44,5 +44,16 @@ def playtime(minutes: int | None) -> str:
     return t("play.hours", n=round(minutes / 60))
 
 
+def rough_day(moment: int, precision: str) -> str:
+    """A future date, no more exact than it really is."""
+    when = time.gmtime(moment)
+    if precision == "month":
+        return t("time.month", month=t(f"month.{when.tm_mon}"), year=when.tm_year)
+    return day(moment) if precision == "day" else str(when.tm_year)
+
+
 def day(moment: int | None) -> str:
-    return time.strftime("%Y-%m-%d", time.localtime(moment)) if moment else t("time.unknown")
+    if not moment:
+        return t("time.unknown")
+    when = time.localtime(moment)
+    return t("time.date", month=t(f"month.{when.tm_mon}"), day=when.tm_mday, year=when.tm_year)

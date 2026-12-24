@@ -21,6 +21,8 @@ class SyncReport:
     message: str = "sync.done"
     args: dict = field(default_factory=dict)
     detail: str = ""
+    retry: bool = False  # something failed on the way: come back sooner than usual
+    again_at: int | None = None  # the earliest moment worth coming back
 
 
 def suspicious_drop(before: int, now: int) -> bool:

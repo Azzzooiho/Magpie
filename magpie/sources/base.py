@@ -78,6 +78,32 @@ class PriceHistoryLow:
     at: int
 
 
+@dataclass(frozen=True)
+class Listing:
+    """How a game is being sold, as the store itself describes it."""
+
+    release_state: str
+    release_date: int | None
+    is_free: bool
+    precision: str = "year"  # how exact a future date is: day, month or year
+
+
+@dataclass(frozen=True)
+class PriceAnswer:
+    """Everything a source knows about one game. No offers means "asked, and not for sale"."""
+
+    offers: tuple[StorePrice, ...] = ()
+    low: PriceHistoryLow | None = None
+    listing: Listing | None = None
+
+
+class PriceSource(Protocol):
+    name: str
+
+    def prices(self, app_ids: list[int]) -> dict[int, PriceAnswer]:
+        """A game missing from the result is one the source said nothing about."""
+
+
 class LibrarySource(Protocol):
     def find_profile(self, text: str) -> Profile: ...
 

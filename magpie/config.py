@@ -7,7 +7,7 @@ from pathlib import Path
 
 # The only place the product name is written. Change it here.
 PRODUCT_NAME = "Magpie"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 USER_AGENT = f"{PRODUCT_NAME}/{VERSION} (self-hosted game price watcher)"
 
 

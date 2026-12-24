@@ -6,3 +6,7 @@
 {% if hint %}<p class="hint" id="{{ name }}-hint">{{ hint }}</p>{% endif %}
 {% endmacro %}
 {% macro problem(text) %}{% if text %}<p class="note bad" role="alert">{{ text }}</p>{% endif %}{% endmacro %}
+{% macro price(w) %}{% if w.best %}<p class="cost"><strong>{{ w.best.price }}</strong>{% if w.best.discount %} <s>{{ w.best.regular }}</s> <span class="off">{{ t('watch.off', n=w.best.discount) }}</span>{% endif %}</p>
+<p class="hint">{% if w.status == 'free_to_keep' %}<strong>{{ t('status.free_to_keep') }}</strong> {% endif %}{{ t('watch.at', store=w.best.store) }}{% if w.best.ends_at %}, {{ t('watch.until', when=day(w.best.ends_at)) }}{% endif %}</p>
+{% else %}<p>{% if w.status == 'coming_soon' and w.game.release_date %}{{ t('status.coming_date', when=rough_day(w.game.release_date, w.game.release_precision)) }}{% else %}{{ t('status.' ~ w.status) }}{% endif %}</p>{% endif %}{% endmacro %}
+{% macro stores(all, on) %}<div class="checks">{% for s in all %}<label class="check"><input type="checkbox" name="stores" value="{{ s }}"{% if s in on %} checked{% endif %}> {{ s }}</label>{% endfor %}</div>{% endmacro %}

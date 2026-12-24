@@ -13,12 +13,14 @@ Docs: https://apidocs.cheapshark.com/
 | Steam app ID to CheapShark ID | `/games?steamAppID=` | No | Works |
 | Prices per store and cheapest price ever, with date | `/games?ids=`, up to 25 games | No | Works |
 | Stores | `/stores` | No | Works, 13 active |
-| Store link | `/redirect?dealID=` | No | 403 to an automated request; **not confirmed in a browser yet** |
+| Does it activate on Steam? | `/deals?id=`, field `steamworks` | No | Works. A best guess, asked once a month per game |
+| Store link | `/redirect?dealID=` | No | Blocked by a security filter from the development machine, also in a real browser. **To be tried from a home connection** |
 
 - **US dollars only.** Another currency would need another source.
 - **Condition for free use:** people must be sent to stores through CheapShark's own links.
 - **No big catalogues.** Its docs ask that the API not be used to collect a large cached catalogue,
   and warn of permanent blocks. Magpie only asks about watched games and shown picks.
+- An unknown game gives a 404 with an empty list. That is an answer, not a fault.
 - Too many requests gives a 429 with `Retry-After`. No exact limit is published.
 - A descriptive User-Agent is required. It suggests adding a contact email; Magpie sends none.
 - Gives no sale end date, voucher code, or full price history, and only a "best guess" about whether a
@@ -58,6 +60,7 @@ No official docs or stated limits. Isolate, cache heavily, expect breakage.
 | Weighted tags, reviews, release, Deck/Linux support, player modes, controller | `IStoreBrowseService/GetItems` (batched) | No | Works |
 | Steam price, regular price, discount end date | same call, `include_all_purchase_options` | No | Works |
 | Find candidate games by tag | `IStoreQueryService/Query` | No | Works |
+| Release date | same call, `coming_soon_display` says how exact it is | No | Works. "2027" arrives as 31 December 2027 |
 | Tag names | `IStoreService/GetTagList` | No | Works |
 | Genres, type, DLC list, adult content flags | `store.steampowered.com/api/appdetails` | No | Works |
 | Search by title | `store.steampowered.com/api/storesearch` | No | Works; soundtracks are mixed in as `app` |

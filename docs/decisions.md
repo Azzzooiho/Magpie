@@ -17,3 +17,12 @@
 | 2026-12-24 | FastAPI's built-in usage reporting is switched off in code | No tracking, whatever the server's environment says. |
 | 2026-12-24 | Each update installs beside the old version | A failed update can go back by itself, data included. |
 | 2026-12-24 | Personal data stays out of the repo | Test samples and docs contain no real library, ID or key. |
+| 2026-12-24 | Night nest is the visual direction | Owner's choice. |
+| 2026-12-24 | Steam's own price beats CheapShark's copy of it | First-hand and with a sale end date. CheapShark's is used only if Steam has been silent for a day. |
+| 2026-12-24 | A store must be missing from two checks before its offer ends | One odd reply shouldn't create a false "deal ended". |
+| 2026-12-24 | Prices not confirmed for 3 days, or past their sale's end, don't count as today's best | Shown with their age instead of being trusted. |
+| 2026-12-24 | Longer pauses in checking leave a hole in the chart | Nobody knows what the price was then. |
+| 2026-12-24 | Steam prices count only for the game's own package | Bundles, sets and bigger editions must never pass for the game. |
+| 2026-12-24 | A snooze ends when the price rises by 10% or falls at all | Small wobbles between stores are still the same sale. |
+| 2026-12-24 | No voucher codes | Neither source provides them. |
+| 2026-12-24 | Fonts are served by the app (SIL Open Font License) | The browser contacts nobody else. |

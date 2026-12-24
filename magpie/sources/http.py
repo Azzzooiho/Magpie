@@ -59,8 +59,12 @@ class PoliteClient:
         ttl: int = 0,
         spacing: float = 1.0,
         fresh: bool = False,
+        not_found_ok: bool = False,
     ) -> Any:
-        """GET and decode JSON. `ttl` seconds of caching; `fresh` skips reading the cache."""
+        """GET and decode JSON. `ttl` seconds of caching; `fresh` skips reading the cache.
+
+        `not_found_ok`: this source answers 404 with JSON when it simply doesn't know something.
+        """
         params = params or {}
         key = f"{source} {url}?{json.dumps(params, sort_keys=True)}"  # headers, so keys, stay out
         conn = self._db()
@@ -78,7 +82,7 @@ class PoliteClient:
             if blocked and (blocked["blocked_until"] or 0) > now:
                 raise SourceError(source, "rate_limited", "Still waiting", blocked["blocked_until"])
             try:
-                data = self._fetch(source, url, params, headers or {}, spacing)
+                data = self._fetch(source, url, params, headers or {}, spacing, not_found_ok)
             except SourceError as exc:
                 conn.execute(
                     "INSERT INTO source_status (source, last_error_at, last_error, blocked_until) "
@@ -104,7 +108,8 @@ class PoliteClient:
         finally:
             conn.close()
 
-    def _fetch(self, source: str, url: str, params: dict, headers: dict, spacing: float) -> Any:
+    def _fetch(self, source: str, url: str, params: dict, headers: dict, spacing: float,
+               not_found_ok: bool = False) -> Any:
         problem = SourceError(source, "offline")
         for attempt in range(3):
             self._wait_turn(source, spacing)
@@ -127,7 +132,7 @@ class PoliteClient:
                     raise SourceError(source, "refused", f"HTTP {status}")
                 elif status >= 500:
                     problem = SourceError(source, "server", f"HTTP {status}")
-                elif status != 200:
+                elif status != 200 and not (status == 404 and not_found_ok):
                     # Includes redirects: these APIs never redirect when healthy.
                     raise SourceError(source, "changed", f"HTTP {status}")
                 else:

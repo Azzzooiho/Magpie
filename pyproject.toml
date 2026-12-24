@@ -1,6 +1,6 @@
 [project]
 name = "magpie"
-version = "0.1.0"
+version = "0.2.0"
 description = "Watches game prices and suggests games you'll like. Self-hosted."
 requires-python = ">=3.11"
 dependencies = [
@@ -22,7 +22,7 @@ build-backend = "setuptools.build_meta"
 include = ["magpie*"]
 
 [tool.setuptools.package-data]
-magpie = ["db/migrations/*.sql", "web/templates/*.html", "web/static/*", "locales/*.json"]
+magpie = ["db/migrations/*.sql", "web/templates/*.html", "web/static/*", "web/static/fonts/*", "locales/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

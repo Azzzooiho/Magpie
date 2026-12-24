@@ -1,13 +1,27 @@
-{% extends "base.html" %}{% import "_macros.html" as m %}
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
 {% block title %}{{ t('settings.title') }}{% endblock %}
+{% block sky %}<h1>{{ t('settings.title') }}</h1>{% endblock %}
 {% block body %}
-<h1>{{ t('settings.title') }}</h1>
 <section class="card" id="steam">
   <h2>{{ t('steam.title') }}</h2>
   {% if steam_good %}<p class="note good" role="status">{{ steam_good }}</p>{% elif steam_name and not steam_problem %}<p>{{ t('steam.current', name=steam_name) }}</p>{% endif %}
   {{ m.problem(steam_problem) }}
   <form method="post" action="/settings/steam">{{ m.field('profile', t('steam.label'), value=typed or steam_id, hint=t('steam.hint')) }}<button>{{ t('steam.button') }}</button></form>
   <p><a href="https://steamcommunity.com/my/edit/settings" rel="noreferrer">{{ t('sync.privacy_link') }}</a></p>
+</section>
+<section class="card" id="prices-settings">
+  <h2>{{ t('settings.prices') }}</h2>
+  {{ m.problem(prices_problem) }}{% if prices_saved %}<p class="note" role="status">{{ t('settings.saved') }}</p>{% endif %}
+  <p class="hint">{{ t('settings.currency') }}</p>
+  <form method="post" action="/settings/prices">
+    <fieldset aria-describedby="stores-hint"><legend>{{ t('settings.stores') }}</legend><p class="hint" id="stores-hint">{{ t('settings.stores_hint') }}</p>{{ m.stores(all_stores, stores) }}</fieldset>
+    {{ m.field('target_percent', t('settings.target'), 'number', chosen.target_percent, hint=t('settings.target_hint')) }}
+    <details><summary>{{ t('settings.advanced') }}</summary>
+    {{ m.field('min_discount', t('settings.min'), 'number', chosen.min_discount) }}
+    <label for="check_hours">{{ t('settings.hours') }}</label><select id="check_hours" name="check_hours">{% for h in hours %}<option value="{{ h }}"{% if h == chosen.check_hours %} selected{% endif %}>{{ t('settings.hours_n', n=h) }}</option>{% endfor %}</select>
+    </details>
+    <button>{{ t('settings.save') }}</button>
+  </form>
 </section>
 <section class="card">
   <h2>{{ t('keys.title') }}</h2>

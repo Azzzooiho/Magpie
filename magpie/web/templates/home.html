@@ -1,7 +1,7 @@
-{% extends "base.html" %}{% import "_macros.html" as m %}
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
 {% block title %}{{ t('nav.home') }}{% endblock %}
+{% block sky %}<h1>{{ t('home.hello', name=user.name) }}</h1>{% endblock %}
 {% block body %}
-<h1>{{ t('home.hello', name=user.name) }}</h1>
 {% if not steam_id %}
 <section class="card">
   <h2>{{ t('home.connect.title') }}</h2>
@@ -11,9 +11,16 @@
 {% else %}
 <ul class="facts">
   <li><a href="/library">{{ t('home.owned', n=count.owned) }}</a></li>
-  <li><a href="/library#wished">{{ t('home.wished', n=count.wished) }}</a></li>
+  <li><a href="/watchlist">{{ t('home.wished', n=count.wished) }}</a></li>
   {% if needs %}<li><a href="/needs-a-look">{{ t('home.needs', n=needs) }}</a></li>{% endif %}
 </ul>
+<section>
+  <h2>{{ t('home.deals') }}</h2>
+  {% if deals %}<ul class="cards">{% for w in deals %}<li>{{ m.cover(w.game) }}<div class="in">
+    <h3><a href="/games/{{ w.game.id }}">{{ w.game.title }}</a></h3>{{ m.price(w) }}<p class="hint">{{ low_text(w) }}</p></div></li>{% endfor %}</ul>
+  {% else %}<p>{{ t('home.no_deals') }}</p>{% endif %}
+  <p><a href="/watchlist">{{ t('home.all') }}</a></p>
+</section>
 {% if played %}
 <section>
   <h2>{{ t('home.recent') }}</h2>

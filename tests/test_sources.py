@@ -125,14 +125,23 @@ def test_failures_have_plain_codes(http, internet, reply, code, calls):
     assert problem.value.code == code and internet.count("GetOwnedGames") == calls
 
 
-def test_cheapshark_prices_are_exact_and_use_its_links(http):
-    shark = CheapShark(http)
-    game = shark.find(413150)
-    offers, low = shark.prices({game: 413150})[413150]
-    raw = sample("cheapshark_games.json")[game]
-    assert low.price == Money.parse(raw["cheapestPriceEver"]["price"], "USD")
-    assert offers and all(o.link.startswith("https://www.cheapshark.com/redirect?dealID=") for o in offers)
-    assert {o.price.currency for o in offers} == {"USD"}
+def test_cheapshark_prices_are_exact_and_use_its_links(http, internet):
+    answer = CheapShark(http).prices([413150])[413150]
+    raw = next(iter(sample("cheapshark_games.json").values()))
+    assert answer.low.price == Money.parse(raw["cheapestPriceEver"]["price"], "USD")
+    assert answer.offers and all(
+        o.link.startswith("https://www.cheapshark.com/redirect?dealID=") for o in answer.offers)
+    assert {o.price.currency for o in answer.offers} == {"USD"}
+    assert CheapShark(http).gives_steam_key(answer.offers[0]) is True
+    assert internet.calls[-1].url.query.decode() == "id=" + raw["deals"][0]["dealID"]
+
+
+def test_cheapshark_not_knowing_a_game_is_an_answer(http, internet):
+    internet.replies["steamAppID"] = httpx.Response(404, json=[])
+    assert CheapShark(http).prices([5])[5].offers == ()
+    internet.replies["steamAppID"] = httpx.Response(404, text="<html>gone</html>")
+    with pytest.raises(SourceError):
+        CheapShark(http).prices([6])
 
 
 def test_cheapshark_ignores_unlisted_stores_and_wrong_games(http, internet):
@@ -140,12 +149,40 @@ def test_cheapshark_ignores_unlisted_stores_and_wrong_games(http, internet):
     key = next(iter(raw))
     raw[key]["deals"] = [{**raw[key]["deals"][0], "storeID": "999", "price": "0.01"}]
     internet.replies["cheapshark.com/api/1.0/games"] = raw
-    shark = CheapShark(http)
-    assert shark.prices({key: 413150})[413150][0] == []
-    assert shark.prices({key: 12345}) == {}
+    assert CheapShark(http).prices([413150])[413150].offers == ()
+    raw[key]["info"]["steamAppID"] = "12345"
+    assert CheapShark(http).prices([413150]) == {}
 
 
 def test_cheapshark_asks_for_at_most_25_games(http, internet):
+    internet.replies["steamAppID"] = lambda r: httpx.Response(200, json=[
+        {"gameID": r.url.params["steamAppID"], "steamAppID": r.url.params["steamAppID"]}])
     internet.replies["cheapshark.com/api/1.0/games"] = {}
-    CheapShark(http).prices({str(i): i for i in range(60)})
-    assert [len(c.url.params["ids"].split(",")) for c in internet.calls] == [25, 25, 10]
+    CheapShark(http).prices(list(range(1, 61)))
+    batches = [c.url.params["ids"] for c in internet.calls if "ids" in c.url.params]
+    assert [len(b.split(",")) for b in batches] == [25, 25, 10]
+
+
+def test_steam_prices_only_count_the_game_itself(http, internet):
+    found = SteamStore(http).prices([892970, 1245620, 9000001, 730, 999])
+    valheim = found[892970].offers[0]
+    assert (valheim.price.minor, valheim.regular.minor, valheim.store) == (2399, 2999, "Steam")
+    assert valheim.ends_at and "app/892970" in valheim.link
+    assert found[9000001].offers == () and found[9000001].listing.release_state == "coming_soon"
+    assert found[730].offers == () and found[730].listing.is_free
+    assert found[999].offers == () and found[999].listing is None
+
+
+@pytest.mark.parametrize("change, price", [
+    ({"is_edition": True}, None), ({"included_game_count": 3}, None),
+    ({"packageid": None, "bundleid": 5}, None), ({"must_purchase_as_set": True}, None),
+    ({"final_price_in_cents": None}, None),
+    ({"final_price_in_cents": None, "discount_pct": 100}, 0),
+])
+def test_a_bundle_or_edition_never_passes_for_the_game(http, internet, change, price):
+    raw = sample("steam_prices.json")
+    raw["response"]["store_items"] = [i for i in raw["response"]["store_items"] if i["appid"] == 892970]
+    raw["response"]["store_items"][0]["best_purchase_option"].update(change)
+    internet.replies["include_all_purchase_options"] = raw
+    offers = SteamStore(http).prices([892970])[892970].offers
+    assert [o.price.minor for o in offers] == ([] if price is None else [price])

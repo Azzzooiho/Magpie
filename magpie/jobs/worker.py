@@ -18,9 +18,12 @@ log = logging.getLogger("magpie.worker")
 @dataclass(frozen=True)
 class Job:
     name: str
-    every: int
+    every: int | Callable[[sqlite3.Connection], int]
     run: Callable[[sqlite3.Connection, int], SyncReport]
     first_delay: int = 0
+
+    def seconds(self, conn: sqlite3.Connection) -> int:
+        return self.every(conn) if callable(self.every) else self.every
 
 
 class Worker:
@@ -38,7 +41,7 @@ class Worker:
                 conn.execute(
                     "INSERT INTO jobs (name, interval_seconds, next_run) VALUES (?, ?, ?) "
                     "ON CONFLICT(name) DO UPDATE SET interval_seconds = excluded.interval_seconds",
-                    (job.name, job.every, now + job.first_delay),
+                    (job.name, job.seconds(conn), now + job.first_delay),
                 )
             conn.execute(
                 "UPDATE job_runs SET outcome = 'interrupted', finished_at = ?, "
@@ -66,6 +69,19 @@ class Worker:
         conn = self._db()
         try:
             conn.execute("UPDATE jobs SET next_run = ? WHERE name = ?", (int(self._clock()), name))
+        finally:
+            conn.close()
+        self._wake.set()
+
+    def reschedule(self, name: str) -> None:
+        """Pick up a changed interval now instead of after the next run."""
+        conn = self._db()
+        try:
+            every = self.jobs[name].seconds(conn)
+            conn.execute(
+                "UPDATE jobs SET interval_seconds = ?, next_run = min(next_run, ?) WHERE name = ?",
+                (every, int(self._clock()) + every, name),
+            )
         finally:
             conn.close()
         self._wake.set()
@@ -99,11 +115,11 @@ class Worker:
             conn.close()
 
     def _run(self, conn: sqlite3.Connection, job: Job) -> None:
-        began = int(self._clock())
+        began, every = int(self._clock()), job.seconds(conn)
         # Schedule the next run first: a "Sync now" during this run is then never lost.
         conn.execute(
-            "UPDATE jobs SET running_since = ?, next_run = ? WHERE name = ?",
-            (began, began + job.every, job.name),
+            "UPDATE jobs SET running_since = ?, next_run = ?, interval_seconds = ? WHERE name = ?",
+            (began, began + every, every, job.name),
         )
         run_id = conn.execute(
             "INSERT INTO job_runs (job, started_at) VALUES (?, ?)", (job.name, began)
@@ -126,17 +142,20 @@ class Worker:
             "detail = ? WHERE id = ?",
             (ended, report.outcome, report.message, json.dumps(report.args), report.detail[:500], run_id),
         )
-        if failed:
+        if failed or report.retry:
+            retry_at = retry_at or report.again_at
             failures = conn.execute(
                 "SELECT failures FROM jobs WHERE name = ?", (job.name,)
             ).fetchone()[0]
-            wait = min(job.every, 900 * 2 ** min(failures, 6))
+            wait = min(every, 900 * 2 ** min(failures, 6))
             conn.execute(
                 "UPDATE jobs SET running_since = NULL, failures = failures + 1, "
                 "next_run = min(next_run, ?) WHERE name = ?",
                 (max(ended + wait, retry_at or 0), job.name),
             )
         else:
+            soonest = max(report.again_at, ended + 300) if report.again_at else ended + every
             conn.execute(
-                "UPDATE jobs SET running_since = NULL, failures = 0 WHERE name = ?", (job.name,)
+                "UPDATE jobs SET running_since = NULL, failures = 0, next_run = min(next_run, ?) "
+                "WHERE name = ?", (soonest, job.name),
             )

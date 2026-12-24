@@ -9,17 +9,21 @@
 <link rel="stylesheet" href="/static/app.css">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <script src="/static/htmx.min.js" defer></script>
+<script src="/static/app.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">{{ t('nav.skip') }}</a>
 {% if user %}
-<header class="top">
+<header class="sky"><div class="top">
   <a class="brand" href="/">{{ app_name }}</a>
   <nav aria-label="{{ t('nav.label') }}">
-    {% for id, url in [('home','/'),('library','/library'),('needs','/needs-a-look'),('settings','/settings')] %}
-    <a href="{{ url }}"{% if here == id %} aria-current="page"{% endif %}>{{ t('nav.' ~ id) }}{% if id == 'needs' and needs %} <span class="count">{{ needs }}</span>{% endif %}</a>
+    {% for id, url in [('home','/'),('watchlist','/watchlist'),('library','/library'),('needs','/needs-a-look'),('settings','/settings')] %}
+    {% if id != 'needs' or needs or here == id %}<a href="{{ url }}"{% if here == id %} aria-current="page"{% endif %}>{{ t('nav.' ~ id) }}{% if id == 'needs' and needs %} <span class="count">{{ needs }}</span>{% endif %}</a>{% endif %}
     {% endfor %}
   </nav>
+</div>
+{% block sky %}{% endblock %}
+<img class="bird" src="/static/bird.svg" alt="" width="520" height="330">
 </header>
 {% endif %}
 <main id="main" tabindex="-1">{% block body %}{% endblock %}</main>

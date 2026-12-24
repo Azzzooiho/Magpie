@@ -7,7 +7,8 @@ from __future__ import annotations
 import json
 
 from magpie.core.matching import edition_of, kind_from_steam
-from magpie.sources.base import SourceError, StoreGame
+from magpie.core.money import Money
+from magpie.sources.base import Listing, PriceAnswer, SourceError, StoreGame, StorePrice
 from magpie.sources.http import PoliteClient
 
 API = "https://api.steampowered.com"
@@ -18,35 +19,90 @@ BATCH = 50
 ADULT_FLAGS = {3, 4}
 
 
+def _release(item: dict) -> tuple[str, int | None]:
+    release = item.get("release") or {}
+    date = release.get("steam_release_date") or None
+    state = "coming_soon" if release.get("is_coming_soon") else "released" if date else "unknown"
+    return state, int(date) if date else None
+
+
+def _precision(item: dict) -> str:
+    """For "some time in 2027" Steam still sends a date: the last day of that year."""
+    shown = (item.get("release") or {}).get("coming_soon_display")
+    return {"date_full": "day", "date_month": "month"}.get(shown, "year")
+
+
 class SteamStore:
-    def __init__(self, http: PoliteClient, country: str = "US", language: str = "english"):
+    name = NAME
+
+    def __init__(self, http: PoliteClient, country: str = "US", language: str = "english",
+                 currency: str = "USD"):
         self._http, self._country, self._language = http, country, language
+        self._currency = currency
+
+    def _items(self, ids: list[int], wanted: dict, ttl: int = 0, fresh: bool = False) -> list[dict]:
+        query = {
+            "ids": [{"appid": a} for a in ids],
+            "context": {"language": self._language, "country_code": self._country},
+            "data_request": wanted,
+        }
+        data = self._http.get_json(
+            NAME, f"{API}/IStoreBrowseService/GetItems/v1/",
+            {"input_json": json.dumps(query, separators=(",", ":"))}, ttl=ttl, fresh=fresh,
+        )
+        try:
+            return [i for i in data["response"]["store_items"]
+                    if i.get("success") == 1 and i.get("appid") and i.get("name")]
+        except (KeyError, TypeError):
+            raise SourceError(NAME, "changed", "No store_items in the reply") from None
+
+    def prices(self, app_ids: list[int]) -> dict[int, PriceAnswer]:
+        """Steam's own price for exactly this app: never a bundle or a bigger edition."""
+        ids = sorted(set(app_ids))
+        found = {a: PriceAnswer() for a in ids}  # no page on Steam means not sold there
+        for start in range(0, len(ids), BATCH):
+            for item in self._items(ids[start : start + BATCH],
+                                    {"include_release": True, "include_all_purchase_options": True}):
+                state, date = _release(item)
+                offer = self._offer(item)
+                found[int(item["appid"])] = PriceAnswer(
+                    (offer,) if offer else (), None,
+                    Listing(state, date, bool(item.get("is_free")), _precision(item)),
+                )
+        return found
+
+    def _offer(self, item: dict) -> StorePrice | None:
+        best = item.get("best_purchase_option") or {}
+        if (item.get("is_free") or not best.get("packageid") or best.get("is_edition")
+                or best.get("must_purchase_as_set") or (best.get("included_game_count") or 0) > 1):
+            return None
+        try:
+            final = best.get("final_price_in_cents")
+            if final is None:  # Steam leaves out zeros: a missing price counts only with 100% off
+                if best.get("discount_pct") != 100:
+                    return None
+                final = 0
+            ends = [int(d["discount_end_date"]) for d in best.get("active_discounts") or []
+                    if d.get("discount_end_date")]
+            return StorePrice(
+                int(item["appid"]), "Steam", Money(int(final), self._currency),
+                Money(int(best.get("original_price_in_cents") or final), self._currency),
+                f"https://store.steampowered.com/app/{int(item['appid'])}/", min(ends) if ends else None,
+            )
+        except (TypeError, ValueError) as exc:
+            raise SourceError(NAME, "changed", f"Unreadable price: {exc}") from None
 
     def details(self, app_ids: list[int], fresh: bool = False) -> dict[int, StoreGame]:
         """Known games only. An app missing from the result is one Steam has no page for."""
         found: dict[int, StoreGame] = {}
         ids = sorted(set(app_ids))
         for start in range(0, len(ids), BATCH):
-            query = {
-                "ids": [{"appid": a} for a in ids[start : start + BATCH]],
-                "context": {"language": self._language, "country_code": self._country},
-                "data_request": {
-                    "include_basic_info": True, "include_release": True, "include_platforms": True,
-                    "include_reviews": True, "include_tag_count": 20, "include_assets": True,
-                },
+            wanted = {
+                "include_basic_info": True, "include_release": True, "include_platforms": True,
+                "include_reviews": True, "include_tag_count": 20, "include_assets": True,
             }
-            data = self._http.get_json(
-                NAME, f"{API}/IStoreBrowseService/GetItems/v1/",
-                {"input_json": json.dumps(query, separators=(",", ":"))},
-                ttl=3 * DAY, fresh=fresh,
-            )
-            try:
-                items = data["response"]["store_items"]
-            except (KeyError, TypeError):
-                raise SourceError(NAME, "changed", "No store_items in the reply") from None
-            for item in items:
-                if item.get("success") == 1 and item.get("appid") and item.get("name"):
-                    found[int(item["appid"])] = self._read(item)
+            for item in self._items(ids[start : start + BATCH], wanted, 3 * DAY, fresh):
+                found[int(item["appid"])] = self._read(item)
         return found
 
     @staticmethod
@@ -55,13 +111,7 @@ class SteamStore:
         platforms = item.get("platforms") or {}
         reviews = (item.get("reviews") or {}).get("summary_filtered") or {}
         assets = item.get("assets") or {}
-        date = release.get("steam_release_date") or None
-        if release.get("is_coming_soon"):
-            state = "coming_soon"
-        elif date:
-            state = "released"
-        else:
-            state = "unknown"
+        state, date = _release(item)
         cover = ""
         if assets.get("asset_url_format") and assets.get("header"):
             cover = assets["asset_url_format"].replace("${FILENAME}", assets["header"])
@@ -73,7 +123,7 @@ class SteamStore:
             kind=kind_from_steam(item.get("type")),
             edition=edition_of(item["name"]),
             release_state=state,
-            release_date=int(date) if date else None,
+            release_date=date,
             is_free=bool(item.get("is_free")),
             is_early_access=bool(item.get("is_early_access") or release.get("is_early_access")),
             is_adult=bool(ADULT_FLAGS & set(item.get("content_descriptorids") or [])),
