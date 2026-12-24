@@ -51,6 +51,10 @@
   <p class="hint">{{ t('keys.where') }}</p>
   <p><a href="https://steamcommunity.com/dev/apikey" rel="noreferrer">{{ t('keys.link') }}</a></p>
 </section>
+<section class="card" id="look">
+  <h2>{{ t('look.title') }}</h2>
+  <form method="post" action="/settings/look"><fieldset><legend>{{ t('look.legend') }}</legend><div class="checks">{% for l in ['', 'light', 'dark'] %}<label class="check"><input type="radio" name="look" value="{{ l or 'auto' }}"{% if l == look %} checked{% endif %}> {{ t('look.' ~ (l or 'auto')) }}</label>{% endfor %}</div></fieldset><button>{{ t('settings.save') }}</button></form>
+</section>
 <section class="card">
   <h2>{{ t('account.title') }}</h2>
   {{ m.problem(password_problem) }}

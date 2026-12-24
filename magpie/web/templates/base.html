@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en"{% if look %} data-look="{{ look }}"{% endif %}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,9 +12,10 @@
 <script src="/static/app.js" defer></script>
 </head>
 <body>
+<svg width="0" height="0" class="defs" aria-hidden="true"><defs><linearGradient id="glow" gradientUnits="userSpaceOnUse" x1="0" x2="306"><stop class="g1"/><stop class="g2" offset=".7"/></linearGradient><path id="barbs" d="M14 18q5 -5 11 -7M14 18q5 4 11 6M21 18q5 -5 11 -8M21 18q5 5 11 7M28 18q5 -6 11 -9M28 18q5 5 11 7M35 18q5 -7 11 -9M35 18q5 6 11 8M42 18q5 -7 11 -10M42 18q5 6 11 9M49 18q5 -8 11 -11M49 18q5 6 11 9M56 18q5 -8 11 -11M56 18q5 7 11 10M63 18q5 -8 11 -12M63 18q5 7 11 10M70 18q5 -9 11 -12M70 18q5 7 11 11M77 18q5 -9 11 -13M77 18q5 8 11 11M84 18q5 -9 11 -13M84 18q5 8 11 11M91 18q5 -10 11 -14M91 18q5 8 11 12M98 18q5 -10 11 -14M98 18q5 8 11 12M105 18q5 -10 11 -14M105 18q5 9 11 12M112 18q5 -10 11 -15M112 18q5 9 11 12M119 18q5 -10 11 -15M119 18q5 9 11 13M126 18q5 -10 11 -15M126 18q5 9 11 13M133 18q5 -10 11 -15M133 18q5 9 11 13M140 18q5 -10 11 -15M140 18q5 9 11 13M147 18q5 -10 11 -15M147 18q5 9 11 13M154 18q5 -10 11 -15M154 18q5 9 11 13M161 18q5 -10 11 -15M161 18q5 9 11 13M168 18q5 -10 11 -15M168 18q5 9 11 13M175 18q5 -10 11 -15M175 18q5 9 11 12M182 18q5 -10 11 -14M182 18q5 9 11 12M189 18q5 -10 11 -14M189 18q5 8 11 12M196 18q5 -10 11 -14M196 18q5 8 11 12M203 18q5 -9 11 -13M203 18q5 8 11 11M210 18q5 -9 11 -13M210 18q5 8 11 11M217 18q5 -9 11 -12M217 18q5 7 11 11M224 18q5 -8 11 -12M224 18q5 7 11 10M231 18q5 -8 11 -11M231 18q5 7 11 10M238 18q5 -8 11 -11M238 18q5 6 11 9M245 18q5 -7 11 -10M245 18q5 6 11 9M252 18q5 -7 11 -9M252 18q5 6 11 8M259 18q5 -6 11 -9M259 18q5 5 11 7M266 18q5 -5 11 -8M266 18q5 5 11 7M273 18q5 -5 11 -7M273 18q5 4 11 6M280 18q5 -4 11 -6M280 18q5 4 11 5M287 18q5 -3 11 -5M287 18q5 3 11 4"/></defs></svg>
 <a class="skip" href="#main">{{ t('nav.skip') }}</a>
 {% if user %}
-<header class="sky"><div class="top">
+<header class="sky{% if scene %} night{% endif %}"><div class="top">
   <a class="brand" href="/">{{ app_name }}</a>
   <nav aria-label="{{ t('nav.label') }}">
     {% for id, url in [('home','/'),('watchlist','/watchlist'),('taste','/taste'),('library','/library'),('needs','/needs-a-look'),('settings','/settings')] %}
@@ -23,7 +24,7 @@
   </nav>
 </div>
 {% block sky %}{% endblock %}
-<img class="bird" src="/static/bird.svg" alt="" width="520" height="330">
+{% if scene %}{% include "_scene.html" %}{% else %}<img class="bird" src="/static/bird.svg" alt="" width="520" height="330">{% endif %}
 </header>
 {% endif %}
 <main id="main" tabindex="-1">{% block body %}{% endblock %}</main>

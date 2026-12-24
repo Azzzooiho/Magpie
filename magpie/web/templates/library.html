@@ -13,6 +13,7 @@
     {% if g.by_hand %}<form method="post" action="/library/remove"><input type="hidden" name="game_id" value="{{ g.id }}"><button class="quiet" aria-label="{{ t('library.remove') }}: {{ g.title }}">{{ t('library.remove') }}</button></form>{% endif %}</li>{% endfor %}
   </ul>
 </section>
+{% include "_sync.html" %}
 <section class="card" id="add">
   <h2>{{ t('library.add_title') }}</h2>
   <form method="get" action="/library#add" role="search">{{ m.field('find', t('library.search'), 'search', find, hint=t('library.add_hint')) }}<button>{{ t('library.search_button') }}</button></form>

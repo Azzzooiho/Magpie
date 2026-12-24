@@ -28,7 +28,7 @@ from magpie.sources.cheapshark import CheapShark
 from magpie.sources.http import PoliteClient
 from magpie.sources.steam_store import SteamStore
 from magpie.sources.steam_web import SteamWeb
-from magpie.web import auth, chart, text
+from magpie.web import auth, chart, scene, text
 from magpie.web.covers import Covers
 
 HERE = Path(__file__).parent
@@ -197,7 +197,9 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
                     body=text.t("error.500.body"), detail=type(exc).__name__)
 
     def page(request: Request, template: str, status: int = 200, /, **context) -> HTMLResponse:
-        return templates.TemplateResponse(request, template, context, status_code=status)
+        look = request.cookies.get("look")
+        return templates.TemplateResponse(
+            request, template, {"look": look if look in ("light", "dark") else "", **context}, status_code=status)
 
     def signed_in(token: str) -> RedirectResponse:
         reply = RedirectResponse("/", 303)
@@ -297,24 +299,19 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
 
     @app.get("/")
     def home(request: Request, conn: Db, user: User):
-        played = conn.execute(
-            """SELECT g.id, g.title, g.cover, max(l.minutes_total) minutes_total,
-                 max(l.minutes_recent) minutes_recent FROM library l JOIN games g ON g.id = l.game_id
-               WHERE l.user_id = ? AND l.missing_since IS NULL AND l.minutes_recent > 0
-               GROUP BY g.id ORDER BY max(l.minutes_recent) DESC LIMIT 4""", (user["id"],)
-        ).fetchall()
-        count = conn.execute(
-            """SELECT (SELECT count(DISTINCT game_id) FROM library WHERE user_id = :u
-                         AND missing_since IS NULL) owned,
-                      (SELECT count(DISTINCT game_id) FROM watchlist WHERE user_id = :u
-                         AND state = 'watching') wished""", {"u": user["id"]}
-        ).fetchone()
-        found = [(w, v) for w, v in judged(conn, user, "score")
-                 if w.best and w.best.discount and not w.muted and not w.snoozed]
+        now, prices = int(time.time()), job_state(conn, "prices")
+        everything = judged(conn, user, "score")
+        on_sale = [(w, v) for w, v in everything if w.best and w.best.discount and not w.muted and not w.snoozed]
+        checked = max((w.checked_at or 0 for w, _ in everything), default=0)
+        sync, steam_id = job_state(conn, "sync"), settings.get(conn, user["id"], "steam_id")
+        importing = bool(steam_id and sync["busy"])
+        picture, good = scene.build(on_sale, len(everything), checked, prices["busy"] or importing, now, importing)
         address_from(request, conn, user)
-        return page(request, "home.html", user=user, here="home", played=played, count=count,
-                    deals=found[:6], prices=job_state(conn, "prices"),
-                    steam_id=settings.get(conn, user["id"], "steam_id"), sync=job_state(conn, "sync"),
+        return page(request, "home.html", user=user, here="home", scene=picture, deals=good[:scene.MOST],
+                    more=len(good) - scene.MOST, near=on_sale[0] if on_sale and not good else None,
+                    others=len(on_sale) - len(good), checked=checked, prices=prices,
+                    steam_id=steam_id, sync=sync, old=checked < now - scene.CERTAIN_FOR,
+                    sync_trouble=sync["busy"] or not sync["last"] or sync["last"]["outcome"] != "ok",
                     needs=needs_count(conn, user["id"]))
 
     def judged(conn, user, sort: str) -> list:
@@ -354,7 +351,7 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
         results, problem = search_games(find)
         return page(request, "library.html", user=user, here="library", owned=owned,
                     find=find, results=results, problem=problem, sync=job_state(conn, "sync"),
-                    needs=needs_count(conn, user["id"]))
+                    steam_id=settings.get(conn, user["id"], "steam_id"), needs=needs_count(conn, user["id"]))
 
     def look_up(request: Request, user, app_id: int):
         """The game's details, or a page that explains why there are none."""
@@ -650,7 +647,7 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
         if request.headers.get("hx-request"):
             return page(request, "_sync.html", sync=job_state(conn, "sync"),
                         steam_id=settings.get(conn, user["id"], "steam_id"))
-        return RedirectResponse("/", 303)
+        return RedirectResponse("/library", 303)
 
     # --- settings -----------------------------------------------------------------------------
 
@@ -702,6 +699,15 @@ def create_app(config: Config, transport: httpx.BaseTransport | None = None) -> 
             settings.put(conn, user["id"], "check_hours", str(check_hours if check_hours in CHECK_HOURS else 6))
         worker.reschedule("prices")
         return settings_page(request, conn, user, prices_saved=True)
+
+    @app.post("/settings/look")
+    def settings_look(user: User, look: Annotated[str, Form()]):
+        reply = RedirectResponse("/settings#look", 303)  # kept per device, so the phone can differ from the PC
+        if look in ("light", "dark"):
+            reply.set_cookie("look", look, max_age=5 * 365 * 86400, samesite="lax", secure=config.secure_cookie)
+        else:
+            reply.delete_cookie("look")
+        return reply
 
     @app.post("/settings/password")
     def settings_password(request: Request, conn: Db, user: User, current: Annotated[str, Form()],

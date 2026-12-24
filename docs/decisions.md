@@ -35,3 +35,8 @@
 | 2026-12-24 | A separate "magpie" development environment | Keeps its allowed sites off the owner's Default one. |
 | 2026-12-24 | Default port 6247 (MAGP on a phone keypad); installs from before 0.3.1 keep 8420 | Moving a running server would break bookmarks and alert links, and make the older updater undo itself. |
 | 2026-12-24 | Uninstalling keeps data unless you type DELETE | A mistake shouldn't cost your history. |
+| 2026-12-24 | A find goes in the nest from "Good price" (60) up, at most six; each opens its game | The nest repeats the page's words and never adds a claim of its own. |
+| 2026-12-24 | "Nothing worth buying" is said only if prices were checked within a day | Otherwise the home screen says it isn't sure. A sleeping bird is a claim too. |
+| 2026-12-24 | The nest is ready-made SVG in the page, coloured by CSS | Nothing to compute on the phone, works in both themes, about 20 KB before compression. |
+| 2026-12-24 | Light or dark is remembered per device, in a cookie | The phone and the PC can differ. It follows the device unless you choose. |
+| 2026-12-24 | "Sync now" moved from Home to Games; Home shows it only when something is wrong | Home answers one question. |

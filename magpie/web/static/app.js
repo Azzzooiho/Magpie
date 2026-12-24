@@ -16,3 +16,13 @@ document.querySelectorAll('.plot').forEach(plot => {
   });
   plot.addEventListener('pointerleave', hide);
 });
+
+/* Pointing at a deal lights up its find in the nest, and the other way round. */
+const light = (e, on) => {
+  const from = e.target.closest('[data-id]');
+  if (from) document.querySelectorAll(`[data-id="${from.dataset.id}"]`).forEach(x => x.classList.toggle('lit', on));
+};
+for (const [start, end] of [['pointerover', 'pointerout'], ['focusin', 'focusout']]) {
+  document.addEventListener(start, e => light(e, true));
+  document.addEventListener(end, e => light(e, false));
+}

@@ -103,8 +103,8 @@ def test_only_local_addresses_by_default(tmp_path, internet, address, allowed):
 
 def test_steam_setup_sync_and_pages(synced):
     home = synced.get("/").text
-    assert "4 games in your library" in home and "2 games on your watchlist" in home
     library = synced.get("/library").text
+    assert '<span class="count">4</span>' in library and "Sync now" in library
     watching = synced.get("/watchlist").text
     assert "Valheim" in library and "Not out yet" in watching and "DLC" in watching
     needs = synced.get("/needs-a-look").text
@@ -203,7 +203,7 @@ def test_every_word_used_exists():
 def test_data_survives_a_restart(synced, tmp_path, internet):
     with TestClient(make_app(tmp_path / "data", internet), client=("127.0.0.1", 1), headers=ORIGIN) as c:
         c.post("/login", data={"name": "sam", "password": "long enough pw"})
-        assert "4 games in your library" in c.get("/").text
+        assert '<span class="count">4</span>' in c.get("/library").text
 
 
 # --- milestone 3: scores, taste and alerts --------------------------------------------------------
