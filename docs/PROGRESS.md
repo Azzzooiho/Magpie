@@ -1,6 +1,6 @@
 # Progress
 
-**Status:** milestone 7 (Finish) built, waiting for the owner's review.
+**Status:** all planned milestones are built and approved.
 
 ## Done
 - **1. Foundations** (approved): data sources checked, database, login, Steam sync, "Needs a look", games
@@ -20,7 +20,7 @@
 - **6. Budget** (approved): monthly amount, purchases in two taps with undo, "Best use of my budget", what's left on Home and
   game pages, a remark when several similar games are still unplayed.
 
-- **7. Finish:** guided setup in six checked steps that can be skipped and resumed, keys and alert addresses entered in
+- **7. Finish** (approved): guided setup in six checked steps that can be skipped and resumed, keys and alert addresses entered in
   the browser, Health page, Docker Compose, guides for Docker, Tailscale and reverse proxies.
 
 ## Measured in milestone 7 (development machine)
@@ -29,8 +29,7 @@
 - With Docker: the image is 226 MB.
 
 ## Next
-1. **Owner:** review milestone 7.
-2. Milestone 8: the optional AI helper.
+Nothing planned. The known problems below still need a try on the owner's server.
 
 ## Known problems
 - Discord has not been tried with a real webhook. **Owner:** press "Send a test" once it is set up.
@@ -49,3 +48,4 @@
 - 2026-12-24: milestone 4.
 - 2026-12-24: milestone 5.
 - 2026-12-24: milestone 6.
+- 2026-12-24: milestone 7.
