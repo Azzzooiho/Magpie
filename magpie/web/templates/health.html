@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}{{ t('health.title') }}{% endblock %}
+{% block sky %}<h1>{{ t('health.good') if not trouble else t('health.bad', n=trouble) }}</h1>{% endblock %}
+{% macro mark(state) %}<span class="tag state {{ state }}">{{ t('state.' ~ state) }}</span>{% endmacro %}
+{% block body %}
+{% if not alive %}<p class="note bad" role="alert">{{ t('health.stopped') }}</p>{% endif %}
+<section><h2>{{ t('health.jobs') }}</h2><ul class="rows">{% for j in jobs %}<li id="{{ j.name }}"><div><h3>{{ t('job.' ~ j.name) }} {{ mark(j.state) }}</h3>
+<p>{{ t('job.' ~ j.name ~ '.about') }}</p>
+{% if j.message %}<p{% if j.state == 'trouble' %} class="note warn"{% endif %}>{{ say(j.message, j.args) }}</p>{% endif %}
+<p class="hint">{% if j.last_at %}{{ t('health.last', when=ago(j.last_at)) }} {% endif %}{% if j.state == 'trouble' %}{{ t('health.last_good', when=ago(j.good_at)) }} {% endif %}{% if j.next_at and j.state != 'running' %}{{ t('health.next', when=until(j.next_at)) }}{% endif %}</p>
+{% if j.detail %}<details><summary>{{ t('error.details') }}</summary><code>{{ j.detail }}</code></details>{% endif %}</div>
+{% if j.state != 'running' %}<form method="post" action="/health/run"><button class="quiet" name="job" value="{{ j.name }}" aria-label="{{ t('health.run') }}: {{ t('job.' ~ j.name) }}">{{ t('health.run') }}</button></form>{% endif %}</li>{% endfor %}</ul></section>
+<section><h2>{{ t('health.sources') }}</h2><ul class="rows">{% for s in sources %}<li><div><h3>{{ t('source.' ~ s.name) }} {{ mark(s.state) }}</h3><p>{{ t('source.' ~ s.name ~ '.about') }}</p>
+{% if s.state == 'resting' %}<p>{{ t('health.resting', when=until(s.until)) }}</p>{% elif s.error %}<p class="note warn">{{ say('error.' ~ s.error, {'source': s.name}) }}</p>{% endif %}
+<p class="hint">{{ t('health.answered', when=ago(s.good_at)) }}{% if s.error_at %} {{ t('health.failed', when=ago(s.error_at)) }}{% endif %}</p></div></li>{% endfor %}</ul></section>
+<section><h2>{{ t('settings.alerts') }}</h2><ul class="rows">{% for w in sending %}<li><div><h3>{{ t('channel.' ~ w.name) }} {{ mark(w.state) }}</h3>{% if w.error %}<p class="note warn">{{ t('send.' ~ w.error, channel=t('channel.' ~ w.name)) }}</p>{% endif %}{% if w.at %}<p class="hint">{{ t('health.message', when=ago(w.at)) }}</p>{% endif %}</div></li>{% endfor %}</ul><p><a href="/settings#alerts">{{ t('game.alerts_link') }}</a></p></section>
+<section><h2>{{ t('health.app') }}</h2><p>{{ t('health.version', version=version) }} {% if memory %}{{ t('health.size', memory=memory, disk=disk) }}{% endif %}</p>
+<p>{{ t('health.backup', when=day(backup)) if backup else t('health.no_backup') }}</p></section>
+{% endblock %}

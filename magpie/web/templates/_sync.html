@@ -1,0 +1,17 @@
+<section class="card sync" id="sync" aria-live="polite"{% if sync.busy and steam_id %} hx-get="/sync?was_busy=1" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  <h2>{{ t('sync.title') }}</h2>
+  {% if sync.busy and steam_id %}
+  <p>{{ t('sync.busy') }}</p>
+  {% else %}
+  {% if sync.message %}<p{% if sync.last.outcome != 'ok' %} class="note warn"{% endif %}>{{ sync.message }}</p>{% else %}<p>{{ t('sync.never') }}</p>{% endif %}
+  {% if sync.last and sync.last.message_key in ('sync.private_profile', 'sync.library_hidden') %}
+  <p><a href="https://steamcommunity.com/my/edit/settings" rel="noreferrer">{{ t('sync.privacy_link') }}</a></p>
+  {% endif %}
+  {% if sync.shrank %}
+  <form method="post" action="/sync"><input type="hidden" name="accept" value="{{ sync.shrank }}"><input type="hidden" name="count" value="{{ sync.now }}"><button class="quiet">{{ t('sync.accept') }}</button></form>
+  {% endif %}
+  {% if sync.last and sync.last.detail %}<details><summary>{{ t('details') }}</summary><code>{{ sync.last.detail }}</code></details>{% endif %}
+  <p class="hint">{{ t('sync.last_good', when=ago(sync.good)) }}</p>
+  <form method="post" action="/sync" hx-post="/sync" hx-target="#sync" hx-swap="outerHTML"><button>{{ t('sync.now') }}</button></form>
+  {% endif %}
+</section>

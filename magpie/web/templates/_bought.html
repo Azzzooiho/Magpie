@@ -1,0 +1,7 @@
+{# Two taps: "I bought it", then "Log it". The price and store are filled in already. #}
+{% macro fields(id, paid='', store='', on='') %}<div><label for="paid{{ id }}">{{ t('buy.paid') }}</label><input id="paid{{ id }}" name="paid" inputmode="decimal" autocomplete="off" required value="{{ paid }}"></div>
+<div><label for="store{{ id }}">{{ t('game.store') }}</label><select id="store{{ id }}" name="store">{% for s in every_store %}<option{% if s == store %} selected{% endif %}>{{ s }}</option>{% endfor %}<option value=""{% if not store %} selected{% endif %}>{{ t('buy.elsewhere') }}</option></select></div>
+<div><label for="on{{ id }}">{{ t('buy.on') }}</label><input id="on{{ id }}" name="on" type="date" max="{{ today() }}" value="{{ on or today() }}"></div>{% endmacro %}
+{% macro bought(w) %}<details class="bought"><summary aria-label="{{ t('buy.open') }}: {{ w.game.title }}"><span class="button quiet">{{ t('buy.open') }}</span></summary>
+<form method="post" action="/budget/bought"><input type="hidden" name="game_id" value="{{ w.game.id }}">{{ fields(w.game.id, w.best.price if w.best else '', w.best.store if w.best else 'Steam') }}<div><button>{{ t('buy.log') }}</button></div></form></details>{% endmacro %}
+{% macro left(b) %}{% if b.over %}{{ t('budget.over', amount=b.over) }}{% else %}{{ t('budget.left', amount=b.left) }}{% endif %}{% endmacro %}

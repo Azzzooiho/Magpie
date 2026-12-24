@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}{{ t('watch.title') }}{% endblock %}
+{% block sky %}<h1>{{ t('watch.title') }}</h1>{% endblock %}
+{% block body %}
+<div class="bar">
+  <form method="get" action="/watchlist" class="pair"><label for="sort">{{ t('watch.sort') }}</label>
+    <select id="sort" name="sort">{% for s in sorts %}<option value="{{ s }}"{% if s == sort %} selected{% endif %}>{{ t('sort.' ~ s) }}</option>{% endfor %}</select><button class="quiet">{{ t('watch.sort_button') }}</button></form>
+  {% include "_prices.html" %}
+</div>
+{% if not games %}<p>{{ t('watch.empty') }}</p>{% endif %}
+<ul class="watch">
+{% for w, v in games %}<li>
+  {{ m.cover(w.game) }}
+  <div><h2><a href="/games/{{ w.game.id }}">{{ w.game.title }}</a></h2><span>{{ m.kind(w.game) }}{% if w.priority != 2 %}<span class="tag">{{ t('game.priority') }}: {{ t('priority.' ~ w.priority) }}</span>{% endif %}{% if w.muted %}<span class="tag">{{ t('watch.muted') }}</span>{% endif %}{% if w.snoozed %}<span class="tag">{{ t('watch.snoozed') }}</span>{% endif %}</span></div>
+  <div>{% if v and w.best.discount %}{{ m.badge(v) }}{% endif %}{{ m.price(w) }}<p class="hint">{% if w.low %}{{ low_text(w) }}<br>{% endif %}{{ t('watch.checked', when=ago(w.checked_at)) }}</p></div>
+  {% include "_target.html" %}
+</li>{% endfor %}
+</ul>
+<section class="card" id="add">
+  <h2>{{ t('watch.add_title') }}</h2>
+  <form method="get" action="/watchlist#add" role="search">{{ m.field('find', t('library.search'), 'search', find, hint=t('watch.add_hint')) }}<button>{{ t('library.search_button') }}</button></form>
+  {{ m.problem(problem) }}
+  {% if results is not none and not results %}<p>{{ t('library.none_found', find=find) }}</p>{% endif %}
+  {% if results %}<ul class="rows">
+  {% for g in results %}<li><span><strong>{{ g.title }}</strong> <span class="tag">{{ t('kind.' ~ g.kind) }}</span></span>
+    {% if known.get(g.app_id) %}<span class="hint">{{ t('watch.owned' if known[g.app_id] == 'owned' else 'watch.already') }}</span>{% else %}<form method="post" action="/watchlist/add"><input type="hidden" name="app_id" value="{{ g.app_id }}"><button class="quiet" aria-label="{{ t('watch.add') }}: {{ g.title }}">{{ t('watch.add') }}</button></form>{% endif %}</li>{% endfor %}
+  </ul>{% endif %}
+</section>
+{% endblock %}

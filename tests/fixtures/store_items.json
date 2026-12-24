@@ -1,0 +1,1056 @@
+{
+ "response": {
+  "store_items": [
+   {
+    "item_type": 0,
+    "id": 892970,
+    "success": 1,
+    "visible": true,
+    "name": "Valheim",
+    "appid": 892970,
+    "type": 0,
+    "categories": {
+     "supported_player_categoryids": [
+      2,
+      1,
+      9,
+      38
+     ],
+     "feature_categoryids": [
+      22,
+      67,
+      68,
+      69,
+      78,
+      79,
+      23,
+      15,
+      42,
+      62
+     ],
+     "controller_categoryids": [
+      28,
+      55,
+      56,
+      57,
+      58
+     ]
+    },
+    "reviews": {
+     "summary_filtered": {
+      "review_count": 504246,
+      "percent_positive": 93,
+      "review_score": 8,
+      "review_score_label": "Very Positive"
+     },
+     "summary_language_specific": {
+      "review_count": 277349,
+      "percent_positive": 94,
+      "review_score": 8,
+      "review_score_label": "Very Positive"
+     }
+    },
+    "basic_info": {
+     "short_description": "A collaborative exploration and survival game for 1-10 players, set in a procedurally generated afterlife inspired by Viking culture. Battle, build, and conquer your way to a saga worthy of Odin’s patronage!",
+     "publishers": [
+      {
+       "name": "Coffee Stain Publishing",
+       "creator_clan_account_id": 32965813
+      }
+     ],
+     "developers": [
+      {
+       "name": "Iron Gate AB",
+       "creator_clan_account_id": 45971607
+      }
+     ],
+     "featured_creator_home_clan_account_ids": [
+      32965813
+     ],
+     "first_franchise_clan_account_id": 32965813,
+     "featured_creator_home_apps": [
+      {
+       "appid": 1769830
+      },
+      {
+       "appid": 867210
+      }
+     ],
+     "featured_creator_home_first_app_reason": 5
+    },
+    "tags": [
+     {
+      "tagid": 1100689,
+      "weight": 799
+     },
+     {
+      "tagid": 1662,
+      "weight": 749
+     },
+     {
+      "tagid": 3843,
+      "weight": 723
+     },
+     {
+      "tagid": 1695,
+      "weight": 685
+     },
+     {
+      "tagid": 3859,
+      "weight": 677
+     },
+     {
+      "tagid": 1643,
+      "weight": 597
+     },
+     {
+      "tagid": 1702,
+      "weight": 552
+     },
+     {
+      "tagid": 7332,
+      "weight": 538
+     },
+     {
+      "tagid": 3834,
+      "weight": 505
+     },
+     {
+      "tagid": 1685,
+      "weight": 480
+     },
+     {
+      "tagid": 21,
+      "weight": 403
+     },
+     {
+      "tagid": 4026,
+      "weight": 389
+     },
+     {
+      "tagid": 16094,
+      "weight": 384
+     },
+     {
+      "tagid": 3810,
+      "weight": 382
+     },
+     {
+      "tagid": 6730,
+      "weight": 368
+     },
+     {
+      "tagid": 1697,
+      "weight": 366
+     },
+     {
+      "tagid": 19,
+      "weight": 359
+     },
+     {
+      "tagid": 4182,
+      "weight": 359
+     },
+     {
+      "tagid": 492,
+      "weight": 347
+     },
+     {
+      "tagid": 493,
+      "weight": 328
+     }
+    ],
+    "assets": {
+     "asset_url_format": "steam/apps/892970/${FILENAME}?t=1791544831",
+     "main_capsule": "8da3c04f8f09236af2a84f01e708a7d76ac7175c/capsule_616x353.jpg",
+     "main_capsule_2x": "8da3c04f8f09236af2a84f01e708a7d76ac7175c/capsule_616x353_2x.jpg",
+     "small_capsule": "cc4520a33c5a7c4d9d8df5f48598c0817d781514/capsule_231x87.jpg",
+     "small_capsule_2x": "cc4520a33c5a7c4d9d8df5f48598c0817d781514/capsule_231x87_2x.jpg",
+     "header": "df65cafab20dae97a243c7cc988e8bf959e4b906/header.jpg",
+     "header_2x": "df65cafab20dae97a243c7cc988e8bf959e4b906/header_2x.jpg",
+     "page_background": "page_bg_generated_v6b.jpg",
+     "hero_capsule": "01731124bd0f7f6f9c5f875878da9052bbb532f3/hero_capsule.jpg",
+     "hero_capsule_2x": "01731124bd0f7f6f9c5f875878da9052bbb532f3/hero_capsule_2x.jpg",
+     "library_capsule": "3dee2eb67bca0660c5ca3c9e1cfbdfc1063333ba/library_capsule.jpg",
+     "library_capsule_2x": "3dee2eb67bca0660c5ca3c9e1cfbdfc1063333ba/library_capsule_2x.jpg",
+     "library_hero": "54c41f4233adb74762d722e5b34cfb014402b55e/library_hero.jpg",
+     "library_hero_2x": "54c41f4233adb74762d722e5b34cfb014402b55e/library_hero_2x.jpg",
+     "community_icon": "2f64c9a826e2c6cf3253fea4834c2e612db09143",
+     "page_background_path": "app/892970?t=1791544831",
+     "raw_page_background": "page_bg_raw.jpg",
+     "last_modified": 1791544831
+    },
+    "release": {
+     "steam_release_date": 1788958595,
+     "original_release_date": 0,
+     "original_steam_release_date": 1612277769,
+     "release_from_early_access_date": 1788937200,
+     "release_from_early_access_style": 1
+    },
+    "platforms": {
+     "windows": true,
+     "mac": true,
+     "steamos_linux": true,
+     "vr_support": {},
+     "steam_deck_compat_category": 3,
+     "steam_os_compat_category": 2,
+     "steam_frame_compat_category": 3,
+     "steam_machine_compat_category": 3
+    }
+   },
+   {
+    "item_type": 0,
+    "id": 413150,
+    "success": 1,
+    "visible": true,
+    "name": "Stardew Valley",
+    "appid": 413150,
+    "type": 0,
+    "categories": {
+     "supported_player_categoryids": [
+      2,
+      1,
+      9,
+      38,
+      48,
+      39,
+      24
+     ],
+     "feature_categoryids": [
+      22,
+      29,
+      23,
+      41,
+      42,
+      44,
+      62
+     ],
+     "controller_categoryids": [
+      28
+     ]
+    },
+    "reviews": {
+     "summary_filtered": {
+      "review_count": 912354,
+      "percent_positive": 98,
+      "review_score": 9,
+      "review_score_label": "Overwhelmingly Positive"
+     },
+     "summary_language_specific": {
+      "review_count": 399634,
+      "percent_positive": 98,
+      "review_score": 9,
+      "review_score_label": "Overwhelmingly Positive"
+     }
+    },
+    "basic_info": {
+     "short_description": "You've inherited your grandfather's old farm plot in Stardew Valley. Armed with hand-me-down tools and a few coins, you set out to begin your new life. Can you learn to live off the land and turn these overgrown fields into a thriving home?",
+     "publishers": [
+      {
+       "name": "ConcernedApe",
+       "creator_clan_account_id": 32938395
+      }
+     ],
+     "developers": [
+      {
+       "name": "ConcernedApe",
+       "creator_clan_account_id": 32938395
+      }
+     ]
+    },
+    "tags": [
+     {
+      "tagid": 87918,
+      "weight": 859
+     },
+     {
+      "tagid": 3964,
+      "weight": 788
+     },
+     {
+      "tagid": 3859,
+      "weight": 780
+     },
+     {
+      "tagid": 10235,
+      "weight": 768
+     },
+     {
+      "tagid": 1654,
+      "weight": 684
+     },
+     {
+      "tagid": 122,
+      "weight": 684
+     },
+     {
+      "tagid": 599,
+      "weight": 554
+     },
+     {
+      "tagid": 22602,
+      "weight": 546
+     },
+     {
+      "tagid": 3810,
+      "weight": 471
+     },
+     {
+      "tagid": 1702,
+      "weight": 471
+     },
+     {
+      "tagid": 492,
+      "weight": 470
+     },
+     {
+      "tagid": 1643,
+      "weight": 386
+     },
+     {
+      "tagid": 1695,
+      "weight": 367
+     },
+     {
+      "tagid": 597,
+      "weight": 364
+     },
+     {
+      "tagid": 4182,
+      "weight": 356
+     },
+     {
+      "tagid": 9551,
+      "weight": 318
+     },
+     {
+      "tagid": 3871,
+      "weight": 317
+     },
+     {
+      "tagid": 4726,
+      "weight": 300
+     },
+     {
+      "tagid": 1756,
+      "weight": 265
+     },
+     {
+      "tagid": 15564,
+      "weight": 241
+     }
+    ],
+    "assets": {
+     "asset_url_format": "steam/apps/413150/${FILENAME}?t=1786554168",
+     "main_capsule": "capsule_616x353.jpg",
+     "small_capsule": "capsule_231x87.jpg",
+     "header": "header.jpg",
+     "hero_capsule": "hero_capsule.jpg",
+     "library_capsule": "library_600x900.jpg",
+     "library_capsule_2x": "library_600x900_2x.jpg",
+     "library_hero": "library_hero.jpg",
+     "library_hero_2x": "library_hero_2x.jpg",
+     "community_icon": "35d1377200084a4034238c05b0c8930451e2fb40",
+     "page_background_path": "app/413150?t=1786554168",
+     "last_modified": 1786554168
+    },
+    "release": {
+     "steam_release_date": 1456509578
+    },
+    "platforms": {
+     "windows": true,
+     "mac": true,
+     "steamos_linux": true,
+     "vr_support": {},
+     "steam_deck_compat_category": 3,
+     "steam_os_compat_category": 2,
+     "steam_frame_compat_category": 3,
+     "steam_machine_compat_category": 3
+    }
+   },
+   {
+    "item_type": 0,
+    "id": 1086940,
+    "success": 1,
+    "visible": true,
+    "name": "Baldur's Gate 3",
+    "appid": 1086940,
+    "type": 0,
+    "content_descriptorids": [
+     1,
+     2,
+     5
+    ],
+    "categories": {
+     "supported_player_categoryids": [
+      2,
+      1,
+      9,
+      38,
+      48,
+      27
+     ],
+     "feature_categoryids": [
+      22,
+      29,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      74,
+      78,
+      79,
+      23,
+      43,
+      44,
+      62
+     ],
+     "controller_categoryids": [
+      28,
+      55,
+      56,
+      57,
+      58
+     ]
+    },
+    "reviews": {
+     "summary_filtered": {
+      "review_count": 772390,
+      "percent_positive": 96,
+      "review_score": 9,
+      "review_score_label": "Overwhelmingly Positive"
+     },
+     "summary_language_specific": {
+      "review_count": 456926,
+      "percent_positive": 96,
+      "review_score": 9,
+      "review_score_label": "Overwhelmingly Positive"
+     }
+    },
+    "basic_info": {
+     "short_description": "Baldur’s Gate 3 is a story-rich, party-based RPG set in the universe of Dungeons & Dragons, where your choices shape a tale of fellowship and betrayal, survival and sacrifice, and the lure of absolute power.",
+     "publishers": [
+      {
+       "name": "Larian Studios",
+       "creator_clan_account_id": 6879350
+      }
+     ],
+     "developers": [
+      {
+       "name": "Larian Studios",
+       "creator_clan_account_id": 6879350
+      }
+     ],
+     "franchises": [
+      {
+       "name": "Baldur's Gate"
+      }
+     ],
+     "featured_creator_home_clan_account_ids": [
+      6879350
+     ]
+    },
+    "tags": [
+     {
+      "tagid": 122,
+      "weight": 956
+     },
+     {
+      "tagid": 4747,
+      "weight": 723
+     },
+     {
+      "tagid": 6426,
+      "weight": 708
+     },
+     {
+      "tagid": 4325,
+      "weight": 698
+     },
+     {
+      "tagid": 1742,
+      "weight": 678
+     },
+     {
+      "tagid": 12095,
+      "weight": 570
+     },
+     {
+      "tagid": 4474,
+      "weight": 527
+     },
+     {
+      "tagid": 1684,
+      "weight": 526
+     },
+     {
+      "tagid": 21,
+      "weight": 492
+     },
+     {
+      "tagid": 4947,
+      "weight": 489
+     },
+     {
+      "tagid": 3843,
+      "weight": 450
+     },
+     {
+      "tagid": 3859,
+      "weight": 434
+     },
+     {
+      "tagid": 6650,
+      "weight": 406
+     },
+     {
+      "tagid": 9,
+      "weight": 391
+     },
+     {
+      "tagid": 4182,
+      "weight": 388
+     },
+     {
+      "tagid": 4508,
+      "weight": 364
+     },
+     {
+      "tagid": 4155,
+      "weight": 349
+     },
+     {
+      "tagid": 4604,
+      "weight": 312
+     },
+     {
+      "tagid": 3993,
+      "weight": 282
+     },
+     {
+      "tagid": 44868,
+      "weight": 246
+     }
+    ],
+    "assets": {
+     "asset_url_format": "steam/apps/1086940/${FILENAME}?t=1797422384",
+     "main_capsule": "59827b3d0abf2f29adacfe72fdfd11059d6974e2/capsule_616x353.jpg",
+     "main_capsule_2x": "59827b3d0abf2f29adacfe72fdfd11059d6974e2/capsule_616x353_2x.jpg",
+     "small_capsule": "3dd81008e9c385caf68152450c22353f6a8abec9/capsule_231x87.jpg",
+     "small_capsule_2x": "3dd81008e9c385caf68152450c22353f6a8abec9/capsule_231x87_2x.jpg",
+     "header": "48a2fcbda8565bb45025e98fd8ebde8a7203f6a0/header.jpg",
+     "header_2x": "48a2fcbda8565bb45025e98fd8ebde8a7203f6a0/header_2x.jpg",
+     "page_background": "page_bg_generated_v6b.jpg",
+     "hero_capsule": "hero_capsule.jpg",
+     "library_capsule": "library_600x900.jpg",
+     "library_capsule_2x": "library_600x900_2x.jpg",
+     "library_hero": "library_hero.jpg",
+     "library_hero_2x": "library_hero_2x.jpg",
+     "community_icon": "d866cae7ea1e471fdbc206287111f1b642373bd9",
+     "page_background_path": "app/1086940?t=1797422384",
+     "raw_page_background": "page_bg_raw.jpg",
+     "last_modified": 1797422384
+    },
+    "release": {
+     "steam_release_date": 1691074826
+    },
+    "platforms": {
+     "windows": true,
+     "mac": true,
+     "vr_support": {},
+     "steam_deck_compat_category": 3,
+     "steam_os_compat_category": 2,
+     "steam_frame_compat_category": 1,
+     "steam_machine_compat_category": 3
+    }
+   },
+   {
+    "item_type": 0,
+    "id": 2378500,
+    "success": 1,
+    "visible": true,
+    "name": "Baldur's Gate 3 - Digital Deluxe Edition DLC",
+    "appid": 2378500,
+    "type": 4,
+    "related_items": {
+     "parent_appid": 1086940
+    },
+    "content_descriptorids": [
+     1,
+     2,
+     5
+    ],
+    "categories": {
+     "supported_player_categoryids": [
+      2,
+      1,
+      9,
+      38,
+      48
+     ],
+     "feature_categoryids": [
+      23,
+      62
+     ]
+    },
+    "reviews": {
+     "summary_filtered": {
+      "review_count": 4408,
+      "percent_positive": 96,
+      "review_score": 9,
+      "review_score_label": "Overwhelmingly Positive"
+     },
+     "summary_language_specific": {
+      "review_count": 2631,
+      "percent_positive": 95,
+      "review_score": 9,
+      "review_score_label": "Overwhelmingly Positive"
+     }
+    },
+    "basic_info": {
+     "short_description": "The Digital Deluxe Edition includes both practical and cosmetic in-game items, such as a unique custom dice skin and the Mask of the Shapeshifter from Divinity: Original Sin 2. As well as the Original Game Soundtrack for Baldur's Gate 3, digital Artbook and printable pre-made Origin character sheets",
+     "developers": [
+      {
+       "name": "Larian Studios"
+      }
+     ]
+    },
+    "tags": [
+     {
+      "tagid": 122,
+      "weight": 2135
+     },
+     {
+      "tagid": 9,
+      "weight": 2006
+     },
+     {
+      "tagid": 21,
+      "weight": 1974
+     },
+     {
+      "tagid": 4667,
+      "weight": 418
+     },
+     {
+      "tagid": 6650,
+      "weight": 375
+     },
+     {
+      "tagid": 12095,
+      "weight": 343
+     },
+     {
+      "tagid": 4535,
+      "weight": 300
+     },
+     {
+      "tagid": 1684,
+      "weight": 300
+     },
+     {
+      "tagid": 4747,
+      "weight": 289
+     },
+     {
+      "tagid": 6426,
+      "weight": 257
+     },
+     {
+      "tagid": 4325,
+      "weight": 246
+     },
+     {
+      "tagid": 1742,
+      "weight": 246
+     },
+     {
+      "tagid": 4182,
+      "weight": 236
+     },
+     {
+      "tagid": 4474,
+      "weight": 203
+     },
+     {
+      "tagid": 9551,
+      "weight": 150
+     },
+     {
+      "tagid": 44868,
+      "weight": 139
+     },
+     {
+      "tagid": 3859,
+      "weight": 139
+     },
+     {
+      "tagid": 4947,
+      "weight": 96
+     },
+     {
+      "tagid": 6054,
+      "weight": 75
+     },
+     {
+      "tagid": 1677,
+      "weight": 64
+     }
+    ],
+    "assets": {
+     "asset_url_format": "steam/apps/2378500/${FILENAME}?t=1692306965",
+     "main_capsule": "capsule_616x353.jpg",
+     "small_capsule": "capsule_231x87.jpg",
+     "header": "header.jpg",
+     "header_2x": "header.jpg",
+     "page_background": "page_bg_generated_v6b.jpg",
+     "hero_capsule": "hero_capsule.jpg",
+     "page_background_path": "app/2378500?t=1692306965",
+     "raw_page_background": "page_bg_raw.jpg",
+     "last_modified": 1692306965
+    },
+    "release": {
+     "steam_release_date": 1691074873
+    },
+    "platforms": {
+     "windows": true,
+     "mac": true,
+     "vr_support": {},
+     "steam_deck_compat_category": 0,
+     "steam_os_compat_category": 0,
+     "steam_frame_compat_category": 0,
+     "steam_machine_compat_category": 0
+    }
+   },
+   {
+    "item_type": 0,
+    "id": 1620250,
+    "success": 1,
+    "visible": true,
+    "name": "Valheim Soundtrack",
+    "appid": 1620250,
+    "type": 11,
+    "related_items": {
+     "parent_appid": 892970
+    },
+    "categories": {},
+    "reviews": {
+     "summary_filtered": {
+      "review_count": 88,
+      "percent_positive": 92,
+      "review_score": 8,
+      "review_score_label": "Very Positive"
+     }
+    },
+    "basic_info": {
+     "short_description": "The Valheim Official Soundtrack features the original tracks from Valheim’s early access launch, as well as additional bonus tracks from the game’s release and cinematic trailers.",
+     "publishers": [
+      {
+       "name": "Coffee Stain Publishing"
+      }
+     ],
+     "developers": [
+      {
+       "name": "Iron Gate AB",
+       "creator_clan_account_id": 45971607
+      }
+     ],
+     "featured_creator_home_clan_account_ids": [
+      32965813
+     ],
+     "first_franchise_clan_account_id": 32965813
+    },
+    "tags": [
+     {
+      "tagid": 7948,
+      "weight": 10000
+     }
+    ],
+    "assets": {
+     "asset_url_format": "steam/apps/1620250/${FILENAME}?t=1716460804",
+     "main_capsule": "capsule_616x353.jpg",
+     "small_capsule": "capsule_231x87.jpg",
+     "header": "header.jpg",
+     "header_2x": "header.jpg",
+     "hero_capsule": "hero_capsule.jpg",
+     "library_capsule": "portrait.png",
+     "community_icon": "f949aaacfc84a25b77a98507fb54bce3794315e4",
+     "page_background_path": "app/1620250?t=1716460804",
+     "last_modified": 1716460804
+    },
+    "release": {
+     "steam_release_date": 1635495239
+    },
+    "platforms": {
+     "windows": true,
+     "mac": true,
+     "steamos_linux": true,
+     "vr_support": {},
+     "steam_deck_compat_category": 0,
+     "steam_os_compat_category": 0,
+     "steam_frame_compat_category": 0,
+     "steam_machine_compat_category": 0
+    }
+   },
+   {
+    "item_type": 0,
+    "id": 9000002,
+    "success": 1,
+    "visible": true,
+    "name": "Example Playtest",
+    "appid": 9000002,
+    "type": 12,
+    "related_items": {
+     "parent_appid": 9000003
+    },
+    "categories": {
+     "supported_player_categoryids": [
+      2,
+      1,
+      9,
+      38,
+      48
+     ]
+    },
+    "reviews": {
+     "summary_filtered": {
+      "review_count": 0,
+      "percent_positive": 0,
+      "review_score": 0,
+      "review_score_label": "No user reviews"
+     }
+    },
+    "basic_info": {
+     "developers": [
+      {
+       "name": "Example Games",
+       "creator_clan_account_id": 1000002
+      }
+     ]
+    },
+    "tags": [
+     {
+      "tagid": 19,
+      "weight": 3333
+     },
+     {
+      "tagid": 21,
+      "weight": 3333
+     },
+     {
+      "tagid": 597,
+      "weight": 3333
+     }
+    ],
+    "assets": {
+     "asset_url_format": "steam/apps/9000002/${FILENAME}?t=1700000002",
+     "main_capsule": "fbf96a5a0c8b530ecd7591de35e07ec890d39307/capsule_616x353.jpg",
+     "main_capsule_2x": "fbf96a5a0c8b530ecd7591de35e07ec890d39307/capsule_616x353_2x.jpg",
+     "small_capsule": "7c8da7451d90975ce6908ffce5d5ee68fa10a41f/capsule_231x87.jpg",
+     "small_capsule_2x": "7c8da7451d90975ce6908ffce5d5ee68fa10a41f/capsule_231x87_2x.jpg",
+     "header": "1de8bd0f54ccf5377aabc16366e2816ce0b46491/header.jpg",
+     "header_2x": "1de8bd0f54ccf5377aabc16366e2816ce0b46491/header_2x.jpg",
+     "library_capsule": "a7ab80fc9864bce10399644a1c3bb03c8b3ac5c3/library_capsule.jpg",
+     "library_capsule_2x": "a7ab80fc9864bce10399644a1c3bb03c8b3ac5c3/library_capsule_2x.jpg",
+     "library_hero": "0ff77434ed41cd127ff983755d684c247aa6c466/library_hero.jpg",
+     "library_hero_2x": "0ff77434ed41cd127ff983755d684c247aa6c466/library_hero_2x.jpg",
+     "community_icon": "c55822495f9b7a66abeae92337dfc444cfaae160",
+     "page_background_path": "app/9000002?t=1700000002",
+     "last_modified": 1700000002
+    },
+    "release": {
+     "steam_release_date": 1700000003
+    },
+    "platforms": {
+     "windows": true,
+     "vr_support": {},
+     "steam_deck_compat_category": 0,
+     "steam_os_compat_category": 0,
+     "steam_frame_compat_category": 0,
+     "steam_machine_compat_category": 0
+    }
+   },
+   {
+    "item_type": 0,
+    "id": 9000001,
+    "success": 1,
+    "visible": true,
+    "name": "Example Rails",
+    "appid": 9000001,
+    "type": 0,
+    "is_early_access": true,
+    "categories": {
+     "supported_player_categoryids": [
+      2,
+      1,
+      9,
+      38
+     ],
+     "feature_categoryids": [
+      22,
+      23,
+      62
+     ],
+     "controller_categoryids": [
+      28
+     ]
+    },
+    "reviews": {
+     "summary_filtered": {
+      "review_count": 0,
+      "percent_positive": 0,
+      "review_score": 0,
+      "review_score_label": "No user reviews"
+     }
+    },
+    "basic_info": {
+     "short_description": "An invented game for the tests.",
+     "publishers": [
+      {
+       "name": "Example Studio",
+       "creator_clan_account_id": 1000001
+      }
+     ],
+     "developers": [
+      {
+       "name": "Example Studio",
+       "creator_clan_account_id": 1000001
+      }
+     ],
+     "franchises": [
+      {
+       "name": "Example Rails"
+      }
+     ]
+    },
+    "tags": [
+     {
+      "tagid": 1100689,
+      "weight": 840
+     },
+     {
+      "tagid": 7332,
+      "weight": 804
+     },
+     {
+      "tagid": 3843,
+      "weight": 768
+     },
+     {
+      "tagid": 1662,
+      "weight": 732
+     },
+     {
+      "tagid": 1616,
+      "weight": 712
+     },
+     {
+      "tagid": 1685,
+      "weight": 696
+     },
+     {
+      "tagid": 1643,
+      "weight": 637
+     },
+     {
+      "tagid": 1702,
+      "weight": 601
+     },
+     {
+      "tagid": 1695,
+      "weight": 585
+     },
+     {
+      "tagid": 3834,
+      "weight": 549
+     },
+     {
+      "tagid": 255534,
+      "weight": 490
+     },
+     {
+      "tagid": 3810,
+      "weight": 454
+     },
+     {
+      "tagid": 3839,
+      "weight": 434
+     },
+     {
+      "tagid": 3942,
+      "weight": 369
+     },
+     {
+      "tagid": 8945,
+      "weight": 330
+     },
+     {
+      "tagid": 21,
+      "weight": 297
+     },
+     {
+      "tagid": 4182,
+      "weight": 287
+     },
+     {
+      "tagid": 493,
+      "weight": 166
+     },
+     {
+      "tagid": 1742,
+      "weight": 153
+     },
+     {
+      "tagid": 9204,
+      "weight": 88
+     }
+    ],
+    "assets": {
+     "asset_url_format": "steam/apps/9000001/${FILENAME}?t=1700000001",
+     "main_capsule": "718a4fd87863b1288a943de780853e194f35c16a/capsule_616x353.jpg",
+     "main_capsule_2x": "718a4fd87863b1288a943de780853e194f35c16a/capsule_616x353_2x.jpg",
+     "small_capsule": "4b5a298ee474a50396001a94cd532f1bbc0798a1/capsule_231x87.jpg",
+     "small_capsule_2x": "4b5a298ee474a50396001a94cd532f1bbc0798a1/capsule_231x87_2x.jpg",
+     "header": "56cf1dad4a5ac8e4636e74942736922bb3ff16f4/header.jpg",
+     "header_2x": "56cf1dad4a5ac8e4636e74942736922bb3ff16f4/header_2x.jpg",
+     "page_background": "b90150dc154edbf50d3e8afc9ce2412ef0b23ba8/page_bg_v6.jpg",
+     "hero_capsule": "16637f814a8b6c2903f6b5a8226fae613909976f/hero_capsule.jpg",
+     "hero_capsule_2x": "16637f814a8b6c2903f6b5a8226fae613909976f/hero_capsule_2x.jpg",
+     "library_capsule": "81aea9483a1615698a226ff3bcefe760f49ddcbd/library_600x900.jpg",
+     "library_capsule_2x": "81aea9483a1615698a226ff3bcefe760f49ddcbd/library_600x900_2x.jpg",
+     "library_hero": "a3904078d234cb45c895ea7765fa5d93d165e6b4/library_hero.jpg",
+     "library_hero_2x": "a3904078d234cb45c895ea7765fa5d93d165e6b4/library_hero_2x.jpg",
+     "community_icon": "85a313df6ee007d7acc9ac803929ec3a9996516b",
+     "page_background_path": "app/9000001?t=1700000001",
+     "raw_page_background": "b90150dc154edbf50d3e8afc9ce2412ef0b23ba8/page_bg_raw.jpg",
+     "last_modified": 1700000001
+    },
+    "release": {
+     "steam_release_date": 1830240000,
+     "is_coming_soon": true,
+     "coming_soon_display": "date_year",
+     "is_early_access": true
+    },
+    "platforms": {
+     "windows": true,
+     "vr_support": {},
+     "steam_deck_compat_category": 0,
+     "steam_os_compat_category": 0,
+     "steam_frame_compat_category": 0,
+     "steam_machine_compat_category": 0
+    }
+   },
+   {
+    "item_type": 0,
+    "id": 999999999,
+    "success": 15,
+    "visible": false,
+    "name": "",
+    "appid": 0
+   }
+  ]
+ }
+}

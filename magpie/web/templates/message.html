@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block body %}
+<section class="door"><h1>{{ title }}</h1><p>{{ body }}</p>
+{% if detail %}<details><summary>{{ t('details') }}</summary><code>{{ detail }}</code></details>{% endif %}
+<p><a class="button" href="/">{{ t('error.back') }}</a></p></section>
+{% endblock %}

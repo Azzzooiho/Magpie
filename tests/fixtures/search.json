@@ -1,0 +1,42 @@
+{
+ "total": 2,
+ "items": [
+  {
+   "type": "app",
+   "name": "Valheim",
+   "id": 892970,
+   "price": {
+    "currency": "USD",
+    "initial": 2999,
+    "final": 2399
+   },
+   "tiny_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/892970/cc4520a33c5a7c4d9d8df5f48598c0817d781514/capsule_231x87.jpg?t=1791544831",
+   "metascore": "89",
+   "platforms": {
+    "windows": true,
+    "mac": true,
+    "linux": true
+   },
+   "streamingvideo": false,
+   "controller_support": "full"
+  },
+  {
+   "type": "app",
+   "name": "Valheim Soundtrack",
+   "id": 1620250,
+   "price": {
+    "currency": "USD",
+    "initial": 799,
+    "final": 639
+   },
+   "tiny_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1620250/capsule_231x87.jpg?t=1716460804",
+   "metascore": "",
+   "platforms": {
+    "windows": true,
+    "mac": true,
+    "linux": true
+   },
+   "streamingvideo": false
+  }
+ ]
+}

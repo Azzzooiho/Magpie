@@ -1,31 +1,30 @@
 # Data sources: what we checked
 
 Checked 2026-12-24 against live docs and live calls (test country: FR).
-"Works" means a real call returned the expected data. Nothing here used a personal key yet.
+"Works" means a real call returned the expected data. Steam calls marked "Yes" were tested with a
+real key sent in a header.
 
-## IsThereAnyDeal (ITAD), API 2.11.0
+## CheapShark: other stores and all-time lows
 
-Docs: https://docs.isthereanydeal.com/
+Docs: https://apidocs.cheapshark.com/
 
-**Blocker: registration of new apps is paused.** The docs expect it to reopen in Q1 2027,
-possibly with a changed API and terms. Existing keys keep working.
-
-| Need | Endpoint | Key? | Result |
+| Need | Call | Key? | Result |
 |---|---|---|---|
-| Steam app ID to ITAD ID | `POST /lookup/id/shop/61/v1` | No | Works |
-| List of stores | `GET /service/shops/v1` | No | Works, 36 stores for FR |
-| Prices, lows (all time, 1 year, 3 months), expiry, voucher, DRM | `POST /games/prices/v3`, up to 200 games | Yes | 403 without key |
-| Low with date and store | `POST /games/historylow/v1` | Yes | Not tested |
-| Price history (3 months unless `since` is set) | `GET /games/history/v2`, one game per call | Yes | Not tested |
-| Giveaways | `GET /giveaways/v1` | Yes | 403 without key |
+| Steam app ID to CheapShark ID | `/games?steamAppID=` | No | Works |
+| Prices per store and cheapest price ever, with date | `/games?ids=`, up to 25 games | No | Works |
+| Stores | `/stores` | No | Works, 13 active |
+| Does it activate on Steam? | `/deals?id=`, field `steamworks` | No | Works. A best guess, asked once a month per game |
+| Store link | `/redirect?dealID=` | No | Blocked by a security filter from the development machine, also in a real browser. **To be tried from a home connection** |
 
-- Limit: 1,000 requests per 5 minutes with a verified email; lower limits announced for
-  unverified accounts. A 429 carries `Retry-After`. Working around limits means a ban.
-- The key can go in the `ITAD-API-Key` header, which keeps it out of URLs.
-- Terms: personal use allowed. We must not alter prices or strip affiliate tags from links,
-  imply affiliation, or compete with ITAD. We should credit and link to ITAD.
-- ITAD's own waitlist webhooks need no API app, but ITAD must be able to reach the receiver
-  from the internet, so they do not suit a LAN-only server.
+- **US dollars only.** Another currency would need another source.
+- **Condition for free use:** people must be sent to stores through CheapShark's own links.
+- **No big catalogues.** Its docs ask that the API not be used to collect a large cached catalogue,
+  and warn of permanent blocks. Magpie only asks about watched games and shown picks.
+- An unknown game gives a 404 with an empty list. That is an answer, not a fault.
+- Too many requests gives a 429 with `Retry-After`. No exact limit is published.
+- A descriptive User-Agent is required. It suggests adding a contact email; Magpie sends none.
+- Gives no sale end date, voucher code, or full price history, and only a "best guess" about whether a
+  deal activates on Steam. Sale end dates come from Steam, for Steam's own deals.
 
 ## Steam Web API (official)
 
@@ -33,16 +32,19 @@ Docs: https://partner.steamgames.com/doc/webapi_overview
 
 | Need | Endpoint | Key? | Result |
 |---|---|---|---|
-| Library and playtime | `IPlayerService/GetOwnedGames` | Yes | 401 without key |
-| Recently played | `IPlayerService/GetRecentlyPlayedGames` | Yes | Not tested |
-| Wishlist | `IWishlistService/GetWishlist` | No | Answers, but was empty for the test account |
+| Library and playtime | `IPlayerService/GetOwnedGames` | Yes | Works with a real library |
+| Recently played | `IPlayerService/GetRecentlyPlayedGames` | Yes | Works |
+| Profile visibility | `ISteamUser/GetPlayerSummaries` | Yes | Works |
+| Custom profile name to Steam ID | `ISteamUser/ResolveVanityURL` | Yes | Works |
+| Wishlist | `IWishlistService/GetWishlist` | Yes | Works. **Without a key it silently answers with an empty list** |
 | Reviews | `IUserReviewsService/GetAppReviews` | No | Works |
-| All store apps | `IStoreService/GetAppList` | Yes | 403 without key |
+| All store apps | `IStoreService/GetAppList` | Yes | Works |
 
 - The key can go in the `x-webapi-key` header.
+- Seen live: an account whose profile is public (`communityvisibilitystate` 3) still returned an
+  empty library with HTTP 200. A public profile does not prove that game details are readable.
 - The library is returned only if game details are visible to us. An empty reply is therefore
-  "unknown", never "owns nothing". The wishlist gives `{"response":{}}` when it has nothing to
-  show, and that alone does not say whether it is private or really empty.
+  "unknown", never "owns nothing". The same goes for the wishlist.
 - `IWishlistService` is in Steam's live API list; we found no Valve documentation page for it.
 - Terms limit use to 100,000 calls a day (from a web search summary; the terms page itself
   was not reachable from the development environment).
@@ -58,6 +60,7 @@ No official docs or stated limits. Isolate, cache heavily, expect breakage.
 | Weighted tags, reviews, release, Deck/Linux support, player modes, controller | `IStoreBrowseService/GetItems` (batched) | No | Works |
 | Steam price, regular price, discount end date | same call, `include_all_purchase_options` | No | Works |
 | Find candidate games by tag | `IStoreQueryService/Query` | No | Works |
+| Release date | same call, `coming_soon_display` says how exact it is | No | Works. "2027" arrives as 31 December 2027 |
 | Tag names | `IStoreService/GetTagList` | No | Works |
 | Genres, type, DLC list, adult content flags | `store.steampowered.com/api/appdetails` | No | Works |
 | Search by title | `store.steampowered.com/api/storesearch` | No | Works; soundtracks are mixed in as `app` |
@@ -68,3 +71,14 @@ No official docs or stated limits. Isolate, cache heavily, expect breakage.
 ## Alerts
 
 Discord and ntfy were not reachable from the development environment and have not been tested.
+
+## Alert services (checked 2026-12-24)
+
+| Service | How | Tested |
+|---|---|---|
+| ntfy | JSON to the server's root address; 4,096 bytes per message, 250 a day on ntfy.sh | Real alerts sent and read back |
+| Discord webhook | `POST` with `wait=true`, one embed, mentions switched off; obeys `Retry-After` | Only against saved replies: needs the owner's webhook |
+
+Steam's `IStoreQueryService/Query` (unofficial) returns up to 1,000 games with tags per call. Magpie asks for 250
+at a time, best reviewed first (sort 21, found by testing), and gathers about 11,000 games a week. It supplies the
+ordinary games your taste is compared with: 8 calls a month.

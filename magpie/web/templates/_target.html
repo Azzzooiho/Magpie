@@ -1,0 +1,6 @@
+<form class="target" id="t{{ w.game.id }}" method="post" action="/watchlist/target" hx-post="/watchlist/target" hx-target="this" hx-swap="outerHTML">
+  <input type="hidden" name="game_id" value="{{ w.game.id }}">
+  <label for="p{{ w.game.id }}">{{ t('watch.target') }}</label>
+  <span class="pair"><input id="p{{ w.game.id }}" name="target" inputmode="decimal" autocomplete="off" aria-label="{{ t('watch.target_for', title=w.game.title) }}" value="{{ typed if typed else (w.target if w.own_target else '') }}" placeholder="{{ w.target or '' }}"{% if problem %} aria-invalid="true"{% endif %}><button class="quiet">{{ t('watch.save') }}</button></span>
+  <span class="hint" role="status">{% if problem %}<span class="bad">{{ problem }}</span>{% else %}{% if saved %}{{ t('watch.saved') }}. {% endif %}{% if w.on_target %}<strong class="hit">{{ t('watch.reached') }}</strong>{% elif w.target %}{{ t('watch.yours' if w.own_target else 'watch.suggested') }}{% endif %}{% endif %}</span>
+</form>

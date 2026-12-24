@@ -1,0 +1,5 @@
+<div class="checkbar" id="prices" aria-live="polite"{% if prices.busy %} hx-get="/prices" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+{% if prices.busy %}<p>{{ t('prices.busy') }}</p>{% else %}
+  <p>{% if not prices.last %}{{ t('prices.never') }}{% else %}{% if prices.last.outcome != 'ok' %}{{ prices.message }} {% endif %}{{ t('prices.last', when=ago(prices.last.finished_at)) }}{% endif %}</p>
+  <form method="post" action="/prices" hx-post="/prices" hx-target="#prices" hx-swap="outerHTML"><button class="quiet">{{ t('prices.now') }}</button></form>
+{% endif %}</div>

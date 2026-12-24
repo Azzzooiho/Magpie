@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}{{ t('taste.title') }}{% endblock %}
+{% block sky %}<h1>{{ t('taste.title') }}</h1>{% endblock %}
+{% macro choice(tag, opinion, label, name) %}<form method="post" action="/taste/tag"><input type="hidden" name="tag" value="{{ tag }}"><button class="quiet" name="opinion" value="{{ opinion }}" aria-label="{{ label }}: {{ name }}">{{ label }}</button></form>{% endmacro %}
+{% block body %}
+<p><a href="/for-you">{{ t('answers.back') }}</a></p>
+<section>
+  {% if job.busy and not known %}<p>{{ t('taste.busy') }}</p>{% elif not known %}<p class="note">{{ t('taste.too_little', n=enough) }}</p>{% endif %}
+  {% if loves %}<h2>{{ t('taste.love') }}</h2>
+  <ul class="rows">{% for tag, name in loves %}<li><strong>{{ name }}</strong><span class="acts">{{ choice(tag, 0, t('taste.ignore'), name) }}{{ choice(tag, -1, t('taste.avoid'), name) }}</span></li>{% endfor %}</ul>{% endif %}
+  <h2>{{ t('taste.drop') }}</h2>
+  {% if drops %}<ul class="rows">{% for tag, name in drops %}<li><strong>{{ name }}</strong><span class="acts">{{ choice(tag, 1, t('taste.like'), name) }}{{ choice(tag, 0, t('taste.ignore'), name) }}</span></li>{% endfor %}</ul>{% else %}<p>{{ t('taste.drop_unknown') }}</p>{% endif %}
+  {% if games %}<p class="hint">{{ t('taste.based', n=games|length) }} {{ games[:8]|join(', ') }}{% if games|length > 8 %}…{% endif %}</p>{% endif %}
+</section>
+<section class="card" id="correct">
+  <h2>{{ t('taste.correct') }}</h2>
+  <p>{{ t('taste.correct_note') }}</p>
+  {% if request.query_params.get('unknown') %}{{ m.problem(t('taste.no_tag')) }}{% endif %}
+  {% if mine %}<ul class="rows">{% for tag, name, opinion in mine %}<li><span><strong>{{ name }}</strong> <span class="tag">{{ t('taste.mine.' ~ opinion) }}</span></span>{{ choice(tag, 'undo', t('taste.undo'), name) }}</li>{% endfor %}</ul>{% endif %}
+  <form method="post" action="/taste/tag"><label for="name">{{ t('taste.tag') }}</label><input id="name" name="name" list="tags" autocomplete="off" required><datalist id="tags">{% for n in tags %}<option value="{{ n }}">{% endfor %}</datalist>
+  <span class="acts"><button name="opinion" value="1">{{ t('taste.like') }}</button><button class="quiet" name="opinion" value="-1">{{ t('taste.avoid') }}</button></span></form>
+</section>
+<section class="card" id="favourites">
+  <h2>{{ t('taste.favourites') }}</h2>
+  <p>{{ t('taste.favourites_note') }}</p>
+  {% if favourites %}<ul class="rows">{% for g in favourites %}<li><strong>{{ g.title }}</strong><form method="post" action="/taste/favourite"><button class="quiet" name="remove" value="{{ g.id }}" aria-label="{{ t('taste.undo') }}: {{ g.title }}">{{ t('taste.undo') }}</button></form></li>{% endfor %}</ul>{% endif %}
+  <form method="get" action="/taste#favourites" role="search">{{ m.field('find', t('library.search'), 'search', find) }}<button>{{ t('library.search_button') }}</button></form>
+  {{ m.problem(problem) }}
+  {% if results is not none and not results %}<p>{{ t('library.none_found', find=find) }}</p>{% endif %}
+  {% if results %}<ul class="rows">{% for g in results %}<li><span><strong>{{ g.title }}</strong> <span class="tag">{{ t('kind.' ~ g.kind) }}</span></span><form method="post" action="/taste/favourite"><button class="quiet" name="app_id" value="{{ g.app_id }}" aria-label="{{ t('taste.add') }}: {{ g.title }}">{{ t('taste.add') }}</button></form></li>{% endfor %}</ul>{% endif %}
+</section>
+<section class="card" id="never">
+  <h2>{{ t('never.title') }}</h2>
+  <p>{{ t('never.note') }}</p>
+  {% if request.query_params.get('never') %}{{ m.problem(t('taste.no_tag')) }}{% endif %}
+  {% if blocked %}<ul class="rows">{% for b in blocked %}<li><strong>{{ b.name }}</strong><form method="post" action="/taste/never"><button class="quiet" name="undo" value="{{ b.id }}" aria-label="{{ t('taste.undo') }}: {{ b.name }}">{{ t('taste.undo') }}</button></form></li>{% endfor %}</ul>{% endif %}
+  <form method="post" action="/taste/never"><label for="never-name">{{ t('taste.tag') }}</label><input id="never-name" name="name" list="tags" autocomplete="off" required><button>{{ t('never.add') }}</button></form>
+  <form method="post" action="/taste/adult"><label class="check"><input type="checkbox" name="show" value="1"{% if adult %} checked{% endif %}> {{ t('never.adult') }}</label><button class="quiet">{{ t('settings.save') }}</button></form>
+</section>
+{% endblock %}

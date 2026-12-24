@@ -1,0 +1,76 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}{{ t('settings.title') }}{% endblock %}
+{% block sky %}<h1>{{ t('settings.title') }}</h1>{% endblock %}
+{% block body %}
+<p><a href="/health">{{ t('health.link') }}</a> · <a href="/setup/2">{{ t('setup.again') }}</a></p>
+<section class="card" id="steam">
+  <h2>{{ t('steam.title') }}</h2>
+  {% if steam_good %}<p class="note good" role="status">{{ steam_good }}</p>{% elif steam_name and not steam_problem %}<p>{{ t('steam.current', name=steam_name) }}</p>{% endif %}
+  {{ m.problem(steam_problem) }}
+  <form method="post" action="/settings/steam">{{ m.field('profile', t('steam.label'), value=typed or steam_id, hint=t('steam.hint')) }}<button>{{ t('steam.button') }}</button></form>
+  <p><a href="https://steamcommunity.com/my/edit/settings" rel="noreferrer">{{ t('sync.privacy_link') }}</a></p>
+</section>
+<section class="card" id="prices-settings">
+  <h2>{{ t('settings.prices') }}</h2>
+  {{ m.problem(prices_problem) }}{% if prices_saved %}<p class="note" role="status">{{ t('settings.saved') }}</p>{% endif %}
+  <p class="hint">{{ t('settings.currency') }}</p>
+  <form method="post" action="/settings/prices">
+    <fieldset aria-describedby="stores-hint"><legend>{{ t('settings.stores') }}</legend><p class="hint" id="stores-hint">{{ t('settings.stores_hint') }}</p>{{ m.stores(all_stores, stores) }}</fieldset>
+    {{ m.field('target_percent', t('settings.target'), 'number', chosen.target_percent, hint=t('settings.target_hint')) }}
+    <details><summary>{{ t('settings.advanced') }}</summary>
+    {{ m.field('min_discount', t('settings.min'), 'number', chosen.min_discount) }}
+    <label for="check_hours">{{ t('settings.hours') }}</label><select id="check_hours" name="check_hours">{% for h in hours %}<option value="{{ h }}"{% if h == chosen.check_hours %} selected{% endif %}>{{ t('settings.hours_n', n=h) }}</option>{% endfor %}</select>
+    </details>
+    <button>{{ t('settings.save') }}</button>
+  </form>
+</section>
+<section class="card" id="alerts">
+  <h2>{{ t('settings.alerts') }}</h2>
+  {{ m.problem(alerts_problem) }}{% if alerts_saved %}<p class="note" role="status">{{ t('settings.saved') }}</p>{% endif %}
+  {% for name, problem, on in ways %}<h3>{{ t('channel.' ~ name) }}</h3>
+  {% if way == name %}{{ m.problem(way_problem) }}{% if way_saved %}<p class="note" role="status">{{ t('settings.saved') }}</p>{% endif %}{% endif %}
+  {% if problem %}<p>{{ t('channel.' ~ problem) }}</p>
+  {% else %}{% if tested == name and test_problem %}<p class="note bad" role="alert">{{ test_problem }}</p>{% if test_detail %}<details><summary>{{ t('error.details') }}</summary><p>{{ test_detail }}</p></details>{% endif %}{% elif tested == name %}<p class="note good" role="status">{{ t('channel.tested') }}</p>{% endif %}
+  <form method="post" action="/alerts/test#alerts"><input type="hidden" name="channel" value="{{ name }}"><button class="quiet">{{ t('channel.test', channel=t('channel.' ~ name)) }}</button></form>{% endif %}
+  <details{% if way == name and way_problem %} open{% endif %}><summary>{{ t('keys.set_up' if problem else 'keys.change') }}</summary><p class="hint">{{ t('channel.how.' ~ name) }}</p>
+  <form method="post" action="/settings/way#alerts"><input type="hidden" name="name" value="{{ name }}"><label for="url-{{ name }}">{{ t('keys.' ~ name) }}</label><input id="url-{{ name }}" name="url" type="password" autocomplete="off" spellcheck="false" required>{% if name == 'ntfy' %}<label for="token">{{ t('keys.token') }}</label><input id="token" name="token" type="password" autocomplete="off">{% endif %}<button>{{ t('settings.save') }}</button></form>
+  {% if problem != 'missing' %}<form method="post" action="/settings/way#alerts"><input type="hidden" name="name" value="{{ name }}"><button class="quiet" name="remove" value="1">{{ t('keys.remove', channel=t('channel.' ~ name)) }}</button></form>{% endif %}</details>
+  {% endfor %}
+  <form method="post" action="/settings/alerts#alerts">
+    {% if ways|rejectattr(1)|list %}<fieldset><legend>{{ t('settings.use') }}</legend><div class="checks">{% for name, problem, on in ways if not problem %}<label class="check"><input type="checkbox" name="use" value="{{ name }}"{% if on %} checked{% endif %}> {{ t('channel.' ~ name) }}</label>{% endfor %}</div></fieldset>{% endif %}
+    <label for="address">{{ t('settings.address') }}</label><input id="address" name="address" type="url" value="{{ address }}" aria-describedby="address-hint"><p class="hint" id="address-hint">{{ t('settings.address_hint') }}</p>
+    {{ m.hour('quiet_from', t('settings.quiet_from'), chosen.quiet_from) }}
+    {{ m.hour('quiet_to', t('settings.quiet_to'), chosen.quiet_to) }}
+    <p class="hint">{{ t('settings.clock', now=clock) }}</p>
+    <details><summary>{{ t('settings.advanced') }}</summary>
+    {{ m.field('daily_limit', t('settings.limit'), 'number', chosen.daily_limit, hint=t('settings.limit_hint')) }}
+    {{ m.hour('digest_hour', t('settings.digest'), chosen.digest_hour) }}
+    </details>
+    <button>{{ t('settings.save') }}</button>
+  </form>
+  <p><a href="/alerts">{{ t('alerts.title') }}</a></p>
+</section>
+<section class="card" id="keys">
+  <h2>{{ t('keys.title') }}</h2>
+  <p>{{ t('keys.steam') }}: <strong>{{ t('keys.set' if has_key else 'keys.missing') }}</strong></p>
+  {{ m.problem(key_problem) }}{% if key_good %}<p class="note good" role="status">{{ t('keys.good') }}</p>{% endif %}
+  <form method="post" action="/settings/key#keys"><label for="key">{{ t('keys.new') }}</label><input id="key" name="key" type="password" autocomplete="off" spellcheck="false" aria-describedby="key-hint"><p class="hint" id="key-hint">{{ t('keys.where') }}</p><button class="quiet">{{ t('keys.check') }}</button></form>
+  <p><a href="https://steamcommunity.com/dev/apikey" rel="noreferrer">{{ t('keys.link') }}</a></p>
+</section>
+<section class="card" id="look">
+  <h2>{{ t('look.title') }}</h2>
+  <form method="post" action="/settings/look"><fieldset><legend>{{ t('look.legend') }}</legend><div class="checks">{% for l in ['', 'light', 'dark'] %}<label class="check"><input type="radio" name="look" value="{{ l or 'auto' }}"{% if l == look %} checked{% endif %}> {{ t('look.' ~ (l or 'auto')) }}</label>{% endfor %}</div></fieldset><button>{{ t('settings.save') }}</button></form>
+</section>
+<section class="card">
+  <h2>{{ t('account.title') }}</h2>
+  {{ m.problem(password_problem) }}
+  <form method="post" action="/settings/password">
+    {{ m.field('current', t('account.current'), 'password', auto='current-password') }}
+    {{ m.field('password', t('account.new'), 'password', auto='new-password', hint=t('account.hint', n=10)) }}
+    {{ m.field('again', t('account.again'), 'password', auto='new-password') }}
+    <p class="hint">{{ t('account.change_note') }}</p>
+    <button>{{ t('account.change') }}</button>
+  </form>
+  <form method="post" action="/logout"><button class="quiet">{{ t('account.logout') }}</button></form>
+</section>
+{% endblock %}

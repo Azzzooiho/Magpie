@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Magpie paper cut</title>
+<style>
+@font-face{font-family:Chunk;src:font(caprasimo-400)}
+@font-face{font-family:Text;src:font(figtree-400)}
+@font-face{font-family:Text;font-weight:700;src:font(figtree-700)}
+:root{color-scheme:light dark;--bg:light-dark(#dfe9ea,#12181c);--ink:light-dark(#11171a,#f2f5f2);--soft:light-dark(#425157,#aebcbf);--paper:light-dark(#fbfcfa,#222c32);--foil:light-dark(#007a78,#3ccfbd);--berry:light-dark(#c8321f,#ff7d66);--band:light-dark(#11171a,#070a0c);--shade:light-dark(#11171a2e,#0009)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Text,Verdana,sans-serif;overflow-x:clip}
+a{color:inherit;text-decoration:none}h1,h2,h3{font-family:Chunk,"Cooper Black",Georgia,serif;font-weight:400;margin:0;line-height:1.04}
+:focus-visible{outline:3px solid var(--foil);outline-offset:3px}
+nav{display:flex;flex-wrap:wrap;gap:0 24px;align-items:center;padding:14px clamp(16px,4vw,56px)}nav b{font:400 27px Chunk,serif;margin-right:auto}nav a{padding:10px 0;font-weight:700}nav a[aria-current]{color:var(--berry);border-bottom:3px solid}
+.top{position:relative;display:grid;grid-template-columns:1.120fr 1fr;padding:0 clamp(16px,4vw,56px) 110px;max-width:1400px;margin:auto}
+h1{font-size:clamp(42px,6vw,84px);padding:clamp(12px,3vw,34px) 0 0;max-width:11ch}.say{font-size:20px;margin:14px 0 0}
+#bird{grid-column:2;grid-row:1/3;align-self:end;margin:0 -4% 0 -6%}#bird svg{display:block;width:100%;height:auto;overflow:visible}
+#string{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.tags{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:clamp(56px,7vw,104px);align-items:start}
+.tag{position:relative;z-index:2;background:var(--paper);padding:42px 16px 18px;clip-path:polygon(24px 0,calc(100% - 24px) 0,100% 26px,100% 100%,0 100%,0 26px);transition:rotate .2s;transform-origin:50% 0}
+.hang{filter:drop-shadow(4px 7px 0 var(--shade))}.hang:nth-child(2){margin-top:26px}.hang:nth-child(3){margin-top:-4px}.hang.lit .tag{rotate:-2.500deg}
+.hole{position:absolute;top:14px;left:50%;width:17px;height:17px;border-radius:50%;translate:-50%;background:var(--bg);box-shadow:0 0 0 4px var(--foil)}
+.tag img{width:100%;display:block;margin-bottom:12px}h3{font-size:22px}.cost{font:400 40px/1 Chunk,serif;margin:8px 0 2px}.tag p{margin:6px 0 0}.fine{font-size:15px;color:var(--soft)}
+.word{display:inline-block;background:var(--foil);color:light-dark(#fff,#07201d);font-weight:700;padding:5px 12px;margin-top:9px;clip-path:polygon(0 0,100% 0,calc(100% - 9px) 50%,100% 100%,0 100%);padding-right:20px}.wait .word{background:var(--soft);color:var(--paper)}
+.tags.one{grid-template-columns:minmax(0,440px)}
+.find{cursor:pointer}.find>g{transition:scale .2s;transform-box:fill-box;transform-origin:center}.find.lit>g{scale:1.250}
+.band{background:var(--band);color:#f2f5f2;padding:20px clamp(16px,4vw,56px) 110px;position:relative}
+.band::before{content:"";position:absolute;left:0;right:0;top:-27px;height:28px;background:radial-gradient(circle at 28px 28px,var(--band) 27.500px,transparent 28px) 0 0/56px 28px repeat-x}
+.in{max-width:1290px;margin:auto;display:grid;grid-template-columns:repeat(3,1fr) .8fr;gap:26px;align-items:start}.in h2{grid-column:1/-1;font-size:clamp(32px,4vw,48px)}
+.pick img{width:100%;display:block;clip-path:polygon(0 0,100% 3%,98.500% 100%,1% 97%)}.pick h3{margin-top:13px}.pick p{margin:6px 0 0;color:#c9d4d5}.pick .do{color:#5fe3d2;font-weight:700}.pick.wait .do{color:#c9d4d5}
+.purse{aspect-ratio:1;border-radius:50%;background:#f2f5f2;color:#11171a;display:grid;place-content:center;text-align:center;padding:18px;box-shadow:inset 0 0 0 8px #f2f5f2,inset 0 0 0 11px #007a78;max-width:270px}.purse strong{font:400 60px/1 Chunk,serif}
+.note{grid-column:1/-1;font-size:15px;color:#a9b7b9;margin:0}
+.preview{position:fixed;z-index:9;bottom:10px;left:50%;translate:-50%;display:flex;background:#0b0e10;border-radius:30px;padding:4px;box-shadow:0 0 0 1px #ffffff40}
+.preview button{font:600 14px system-ui;color:#fff;background:none;border:0;border-radius:30px;min-height:44px;padding:0 13px;white-space:nowrap;cursor:pointer}.preview [aria-pressed=true]{background:#fff;color:#0b0e10}
+@media(max-width:1020px){.top{grid-template-columns:minmax(0,1fr)}#bird{grid-column:1;grid-row:auto;margin:0;max-width:600px;justify-self:end;width:100%}.tags{margin-top:60px}.in{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){nav b{flex-basis:100%}.tags{grid-template-columns:minmax(0,1fr);gap:38px;margin-top:44px}.hang:nth-child(n){margin:0}.tag{display:grid;grid-template-columns:118px 1fr;column-gap:14px;align-content:start}.tag img{grid-row:1/4}.tag>:not(img,.hole){grid-column:2}.in{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<nav aria-label="Main"><b>Magpie</b><a href="#" aria-current="page">Home</a><a href="#">Watchlist</a><a href="#">For you</a><a href="#">Settings</a></nav>
+<header class="top" id="top"><div id="say"></div><div id="bird"></div><section class="tags" id="tags" aria-label="Deals"></section><svg id="string" aria-hidden="true"></svg></header>
+<section class="band"><div class="in" id="in"></div></section>
+<script>/*SHARED*/
+{
+const $=q=>document.querySelector(q), at=[[-100,0],[0,-8],[100,2]];
+const petal=(x,y,a,l,c)=>`<path transform="translate(${x} ${y}) rotate(${a})" d="M0 0C${l*.4} ${-l*.36} ${l*.8} ${-l*.22} ${l} 0C${l*.8} ${l*.22} ${l*.4} ${l*.36} 0 0Z" fill="${c}"/>`;
+function draw(good,dark){
+  const white=dark?'#e9eeea':'#fbfcfa',black=dark?'#05080a':'#11171a',foil=dark?'#3ccfbd':'#007a78',blue=dark?'#5a9be8':'#1d62b0',berry=dark?'#ff7d66':'#c8321f',sh=dark?'#0008':'#11171a2e';
+  const N=nest(23,{back:dark?['#3b4950','#4a5a62']:['#8fa3a8','#7b9096'],front:dark?['#5c6f77','#7d9198','#46565e','#98abb0',foil]:['#11171a','#3a4a51','#607279','#fbfcfa',foil]},11);
+  const P={a:foil,b:white,c:blue,l:black};
+  const flower=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})">${[0,60,120,180,240,300].map(a=>petal(0,0,a,20,c)).join('')}<circle r="5" fill="${berry}"/></g>`;
+  const cut=(d,c)=>`<path d="${d}" fill="${sh}" transform="translate(5 8)"/><path d="${d}" fill="${c}"/>`;
+  const sprig=(x,y,f)=>`<g transform="translate(${x} ${y}) scale(${f} 1)"><path d="M0 0C10 -50 40 -90 84 -118" stroke="${black}" stroke-width="5" fill="none"/>${[[8,-34,-150],[14,-46,-20],[32,-72,-140],[42,-82,-12],[60,-102,-128]].map(([a,b,c])=>petal(a,b,c,36,foil)).join('')}<circle cx="86" cy="-122" r="10" fill="${berry}"/><circle cx="66" cy="-132" r="8" fill="${berry}"/></g>`;
+  const bird=`<g transform="translate(560 ${good?20:128}) scale(-1.080 1.080)${good?'':' rotate(17 330 230)'}">
+    ${cut(BIRD.tail,black)}${petal(30,350,-31,120,foil)}${petal(128,296,-34,104,blue)}
+    ${good?BIRD.legs.map(d=>`<path d="${d}" stroke="${berry}" stroke-width="8" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`).join(''):''}
+    ${cut(BIRD.body,black)}${cut(BIRD.belly,white)}${flower(352,232,1,foil)}<g fill="${foil}">${[[300,258],[316,246],[384,214],[396,196]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5"/>`).join('')}</g>
+    ${cut(BIRD.wing,black)}${petal(214,232,-26,72,foil)}${petal(262,212,-32,66,blue)}${petal(306,186,-40,46,foil)}${cut(BIRD.patch,white)}${petal(284,158,-22,52,black)}
+    <path d="M362 78C376 68 392 68 402 74" stroke="${foil}" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="${BIRD.beak}" fill="${dark?'#8b9da3':'#4c5d64'}"/>${good?`<circle cx="408" cy="92" r="11" fill="${white}"/><circle cx="410" cy="92" r="6" fill="${black}"/>`:`<path d="M397 90q11 10 22 0" stroke="${white}" stroke-width="4.500" fill="none" stroke-linecap="round"/>`}<circle id="tip" cx="500" cy="111" r="1" fill="none"/></g>`;
+  const finds=good?DEALS.map((d,i)=>`<g class="find" data-id="${d.id}" transform="translate(${290+at[i][0]} ${430+at[i][1]})"><g><g transform="scale(1.600)">${SHINY[d.thing](P)}</g></g></g>`).join(''):'';
+  $('#bird').innerHTML=`<svg viewBox="0 0 600 610" role="img" aria-label="${good?'A paper magpie holding a string of price tags above its nest':'A paper magpie asleep in its nest'}">${sprig(66,560,-.700)}${sprig(520,560,.700)}
+   ${good?bird:''}<g transform="translate(290 430)">${N.back}</g>${good?'':bird}${finds}<g transform="translate(290 430)">${N.front}</g></svg>`;
+  $('#say').innerHTML=good?`<h1>Look what I found</h1><p class="say">Three games at or next to their lowest price ever.</p>`:`<h1>Nothing today</h1><p class="say">Nothing worth buying. Your wallet is safe.</p>`;
+  const tag=d=>`<div class="hang ${d.score<60?'wait':''}" data-id="${d.id}"><article class="tag"><i class="hole"></i><img src="${COVER[d.id]}" alt=""><h3><a href="#">${d.name}</a></h3><div class="cost">${d.now}</div><div><span class="fine">${d.off}% off <s>${d.was}</s><br>${d.store}</span><br><span class="word">${d.word}, ${d.score}</span><p>${d.why}</p></div></article></div>`;
+  $('#tags').className='tags'+(good?'':' one');$('#tags').innerHTML=good?DEALS.map(tag).join(''):tag(NEAR);
+  $('#in').innerHTML=`<h2>You might like these</h2>`+PICKS.map(p=>`<article class="pick ${p.act=='Buy now'?'':'wait'}"><img src="${COVER[p.id]}" alt=""><h3><a href="#">${p.name}</a></h3><p class="do">${p.act}, ${p.price}</p><p>${p.why}</p><p>Maybe not: ${p.but}</p></article>`).join('')+`<div class="purse"><strong>${LEFT}</strong>left of ${BUDGET}<br>for December</div><p class="note">${NOTE}</p>`;
+  requestAnimationFrame(()=>string(good));
+}
+function string(good){ // from the beak, through every hole
+  const o=$('#top').getBoundingClientRect(),mid=e=>{const b=e.getBoundingClientRect();return [b.x+b.width/2-o.x,b.y+b.height/2-o.y]};
+  const holes=[...document.querySelectorAll('.hole')].map(mid),down=holes.length>1&&Math.abs(holes[0][0]-holes[1][0])<5;
+  let pts=down?holes:holes.reverse();if(good)pts=[mid($('#tip')),...pts];
+  if(!pts.length)return;let d=`M${pts[0]}`;
+  for(let i=1;i<pts.length;i++){const [a,b]=pts[i-1],[x,y]=pts[i];d+=(down&&i>1)?`M${x} ${y}V${y-46}`:`Q${(a+x)/2} ${Math.max(b,y)+14} ${x} ${y}`}
+  if(!down){const [x,y]=pts.at(-1);d+=`Q${x/2} ${y+8} -40 ${y-74}`}
+  $('#string').innerHTML=`<path d="${d}" stroke="var(--berry)" stroke-width="3.500" fill="none" stroke-linecap="round"/>`;
+}
+link(document.body);preview(draw);new ResizeObserver(()=>string(document.documentElement.dataset.day==='good')).observe($('#top'));
+}
+</script></body></html>

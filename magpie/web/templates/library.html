@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}{{ t('library.title') }}{% endblock %}
+{% block sky %}<h1>{{ t('library.title') }}</h1>{% endblock %}
+{% block body %}
+<section>
+  <h2>{{ t('library.owned') }} <span class="count">{{ owned|length }}</span></h2>
+  {% if not owned %}<p>{{ t('library.empty') }}</p>{% endif %}
+  <ul class="shelf">
+  {% for g in owned %}<li>{{ m.cover(g) }}<strong><a href="/games/{{ g.id }}">{{ g.title }}</a></strong>
+    <span>{{ m.kind(g) }}{% if g.by_hand %}<span class="tag">{{ t('library.by_hand') }}</span>{% endif %}</span>
+    <span class="hint">{{ playtime(g.minutes_total) }}{% if g.last_played %}, {{ t('play.last', when=ago(g.last_played)) }}{% endif %}</span>
+    {% if g.missing_since %}<span class="hint">{{ t('library.missing', when=ago(g.missing_since)) }}</span>{% endif %}
+    {% if g.by_hand %}<form method="post" action="/library/remove"><input type="hidden" name="game_id" value="{{ g.id }}"><button class="quiet" aria-label="{{ t('library.remove') }}: {{ g.title }}">{{ t('library.remove') }}</button></form>{% endif %}</li>{% endfor %}
+  </ul>
+</section>
+{% include "_sync.html" %}
+<section class="card" id="add">
+  <h2>{{ t('library.add_title') }}</h2>
+  <form method="get" action="/library#add" role="search">{{ m.field('find', t('library.search'), 'search', find, hint=t('library.add_hint')) }}<button>{{ t('library.search_button') }}</button></form>
+  {{ m.problem(problem) }}
+  {% if results is not none and not results %}<p>{{ t('library.none_found', find=find) }}</p>{% endif %}
+  {% if results %}<ul class="rows">
+  {% for g in results %}<li><span><strong>{{ g.title }}</strong> <span class="tag">{{ t('kind.' ~ g.kind) }}</span></span>
+    <form method="post" action="/library/add"><input type="hidden" name="app_id" value="{{ g.app_id }}"><button class="quiet" aria-label="{{ t('library.add') }}: {{ g.title }}">{{ t('library.add') }}</button></form></li>{% endfor %}
+  </ul>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,10 @@
+<div id="import" aria-live="polite"{% if busy %} hx-get="/setup/6" hx-select="#import" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
+{% if not steam_id %}<p class="note warn">{{ t('setup.no_profile') }} <a href="/setup/3">{{ t('setup.short.3') }}</a></p>{% endif %}
+<ul class="rows">{% for name, s in jobs %}<li><span><strong>{{ t('job.' ~ name) }}</strong> <span class="hint">{% if s.busy %}{{ t('setup.working') }}{% elif s.last %}{{ s.message }}{% else %}{{ t('setup.waiting') }}{% endif %}</span></span></li>{% endfor %}</ul>
+{% if owned or watching %}<p>{{ t('setup.found', owned=owned, watching=watching) }}</p>{% endif %}
+{% if deals %}<h2>{{ t('setup.deals') }}</h2><ul class="rows">{% for w, v in deals %}<li><span><strong><a href="/games/{{ w.game.id }}">{{ w.game.title }}</a></strong> {{ w.best.price }}, {{ t('watch.off', n=w.best.discount) }}. <span class="hint">{{ t('word.' ~ v.score.word) }}, {{ t('score.of', n=v.score.value) }}</span></span></li>{% endfor %}</ul>{% endif %}
+{% if picks %}<h2>{{ t('home.picks') }}</h2><ul class="rows">{% for p in picks %}<li><span><strong><a href="/games/{{ p.game_id }}">{{ p.title }}</a></strong> <span class="hint">{{ p_.why(p) }}</span></span></li>{% endfor %}</ul>
+{% elif not known and not busy %}<p>{{ t('setup.favourites') }} <a href="/taste#favourites">{{ t('foryou.pick') }}</a></p>{% endif %}
+{% if busy %}<p class="hint">{{ t('setup.patience') }}</p>{% endif %}
+</div>
+<form method="post" action="/setup/6"><button>{{ t('setup.finish') }}</button></form>

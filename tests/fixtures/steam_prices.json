@@ -1,0 +1,587 @@
+{
+ "response": {
+  "store_items": [
+   {
+    "item_type": 0,
+    "id": 892970,
+    "success": 1,
+    "visible": true,
+    "name": "Valheim",
+    "store_url_path": "app/892970/Valheim",
+    "store_url_slug": "Valheim",
+    "appid": 892970,
+    "type": 0,
+    "categories": {
+     "supported_player_categoryids": [
+      2,
+      1,
+      9,
+      38
+     ],
+     "feature_categoryids": [
+      22,
+      67,
+      68,
+      69,
+      78,
+      79,
+      23,
+      15,
+      42,
+      62
+     ],
+     "controller_categoryids": [
+      28,
+      55,
+      56,
+      57,
+      58
+     ]
+    },
+    "release": {
+     "steam_release_date": 1788958595,
+     "original_release_date": 0,
+     "original_steam_release_date": 1612277769,
+     "release_from_early_access_date": 1788937200,
+     "release_from_early_access_style": 1
+    },
+    "best_purchase_option": {
+     "packageid": 285032,
+     "purchase_option_name": "Valheim",
+     "final_price_in_cents": "2399",
+     "original_price_in_cents": "2999",
+     "formatted_final_price": "$23.99",
+     "formatted_original_price": "$29.99",
+     "discount_pct": 20,
+     "active_discounts": [
+      {
+       "discount_amount": "600",
+       "discount_description": "#discount_desc_preset_special",
+       "discount_end_date": 1799085600
+      }
+     ],
+     "user_can_purchase_as_gift": true,
+     "hide_discount_pct_for_compliance": false,
+     "included_game_count": 1,
+     "must_purchase_as_set": false,
+     "package_group": "default",
+     "price_cannot_be_displayed_as_discount": false
+    },
+    "purchase_options": [
+     {
+      "packageid": 285032,
+      "purchase_option_name": "Valheim",
+      "final_price_in_cents": "2399",
+      "original_price_in_cents": "2999",
+      "formatted_final_price": "$23.99",
+      "formatted_original_price": "$29.99",
+      "discount_pct": 20,
+      "active_discounts": [
+       {
+        "discount_amount": "600",
+        "discount_description": "#discount_desc_preset_special",
+        "discount_end_date": 1799085600
+       }
+      ],
+      "user_can_purchase_as_gift": true,
+      "hide_discount_pct_for_compliance": false,
+      "included_game_count": 1,
+      "must_purchase_as_set": false,
+      "package_group": "default",
+      "price_cannot_be_displayed_as_discount": false
+     },
+     {
+      "bundleid": 69361,
+      "purchase_option_name": "Palworld + Valheim",
+      "final_price_in_cents": "4048",
+      "original_price_in_cents": "5398",
+      "formatted_final_price": "$40.48",
+      "formatted_original_price": "$53.98",
+      "discount_pct": 25,
+      "bundle_discount_pct": 10,
+      "price_before_bundle_discount": "5998",
+      "formatted_price_before_bundle_discount": "$59.98",
+      "active_discounts": [
+       {
+        "discount_amount": "900",
+        "discount_description": "#discount_desc_preset_special",
+        "discount_end_date": 1799085600
+       },
+       {
+        "discount_amount": "600",
+        "discount_description": "#discount_desc_preset_special",
+        "discount_end_date": 1799085600
+       }
+      ],
+      "user_can_purchase_as_gift": true,
+      "hide_discount_pct_for_compliance": false,
+      "included_game_count": 2,
+      "must_purchase_as_set": false,
+      "package_group": "default",
+      "price_cannot_be_displayed_as_discount": false,
+      "combined_discount_pct": 33
+     },
+     {
+      "bundleid": 88769,
+      "purchase_option_name": "Valheim + RuneScape: Dragonwilds",
+      "final_price_in_cents": "4048",
+      "original_price_in_cents": "5398",
+      "formatted_final_price": "$40.48",
+      "formatted_original_price": "$53.98",
+      "discount_pct": 25,
+      "bundle_discount_pct": 10,
+      "price_before_bundle_discount": "5998",
+      "formatted_price_before_bundle_discount": "$59.98",
+      "active_discounts": [
+       {
+        "discount_amount": "600",
+        "discount_description": "#discount_desc_preset_special",
+        "discount_end_date": 1799085600
+       },
+       {
+        "discount_amount": "900",
+        "discount_description": "#discount_desc_preset_special",
+        "discount_end_date": 1799085600
+       }
+      ],
+      "user_can_purchase_as_gift": true,
+      "hide_discount_pct_for_compliance": false,
+      "included_game_count": 2,
+      "must_purchase_as_set": false,
+      "package_group": "default",
+      "price_cannot_be_displayed_as_discount": false,
+      "combined_discount_pct": 33
+     }
+    ],
+    "package_groups": [
+     {
+      "name": "default"
+     },
+     {
+      "name": "subscriptions",
+      "display_type": 1
+     }
+    ]
+   },
+   {
+    "item_type": 0,
+    "id": 413150,
+    "success": 1,
+    "visible": true,
+    "name": "Stardew Valley",
+    "store_url_path": "app/413150/Stardew_Valley",
+    "store_url_slug": "Stardew_Valley",
+    "appid": 413150,
+    "type": 0,
+    "categories": {
+     "supported_player_categoryids": [
+      2,
+      1,
+      9,
+      38,
+      48,
+      39,
+      24
+     ],
+     "feature_categoryids": [
+      22,
+      29,
+      23,
+      41,
+      42,
+      44,
+      62
+     ],
+     "controller_categoryids": [
+      28
+     ]
+    },
+    "release": {
+     "steam_release_date": 1456509578
+    },
+    "best_purchase_option": {
+     "packageid": 82712,
+     "purchase_option_name": "Stardew Valley",
+     "final_price_in_cents": "899",
+     "original_price_in_cents": "1499",
+     "formatted_final_price": "$8.99",
+     "formatted_original_price": "$14.99",
+     "discount_pct": 40,
+     "active_discounts": [
+      {
+       "discount_amount": "600",
+       "discount_description": "#discount_desc_preset_special",
+       "discount_end_date": 1799085600
+      }
+     ],
+     "user_can_purchase_as_gift": true,
+     "hide_discount_pct_for_compliance": false,
+     "included_game_count": 1,
+     "must_purchase_as_set": false,
+     "package_group": "default",
+     "price_cannot_be_displayed_as_discount": false
+    },
+    "purchase_options": [
+     {
+      "packageid": 82712,
+      "purchase_option_name": "Stardew Valley",
+      "final_price_in_cents": "899",
+      "original_price_in_cents": "1499",
+      "formatted_final_price": "$8.99",
+      "formatted_original_price": "$14.99",
+      "discount_pct": 40,
+      "active_discounts": [
+       {
+        "discount_amount": "600",
+        "discount_description": "#discount_desc_preset_special",
+        "discount_end_date": 1799085600
+       }
+      ],
+      "user_can_purchase_as_gift": true,
+      "hide_discount_pct_for_compliance": false,
+      "included_game_count": 1,
+      "must_purchase_as_set": false,
+      "package_group": "default",
+      "price_cannot_be_displayed_as_discount": false
+     }
+    ],
+    "package_groups": [
+     {
+      "name": "default"
+     },
+     {
+      "name": "subscriptions",
+      "display_type": 1
+     }
+    ]
+   },
+   {
+    "item_type": 0,
+    "id": 1245620,
+    "success": 1,
+    "visible": true,
+    "name": "ELDEN RING",
+    "store_url_path": "app/1245620/ELDEN_RING",
+    "store_url_slug": "ELDEN_RING",
+    "appid": 1245620,
+    "type": 0,
+    "content_descriptorids": [
+     2,
+     5
+    ],
+    "categories": {
+     "supported_player_categoryids": [
+      2,
+      1,
+      49,
+      36,
+      9,
+      38
+     ],
+     "feature_categoryids": [
+      22,
+      29,
+      67,
+      68,
+      69,
+      70,
+      74,
+      79,
+      23,
+      62
+     ],
+     "controller_categoryids": [
+      28
+     ]
+    },
+    "release": {
+     "steam_release_date": 1645744078
+    },
+    "best_purchase_option": {
+     "packageid": 440408,
+     "purchase_option_name": "ELDEN RING",
+     "final_price_in_cents": "3899",
+     "original_price_in_cents": "5999",
+     "formatted_final_price": "$38.99",
+     "formatted_original_price": "$59.99",
+     "discount_pct": 35,
+     "active_discounts": [
+      {
+       "discount_amount": "2100",
+       "discount_description": "#discount_desc_preset_special",
+       "discount_end_date": 1799085600
+      }
+     ],
+     "user_can_purchase_as_gift": true,
+     "hide_discount_pct_for_compliance": false,
+     "included_game_count": 1,
+     "must_purchase_as_set": false,
+     "package_group": "default",
+     "price_cannot_be_displayed_as_discount": false
+    },
+    "purchase_options": [
+     {
+      "packageid": 440408,
+      "purchase_option_name": "ELDEN RING",
+      "final_price_in_cents": "3899",
+      "original_price_in_cents": "5999",
+      "formatted_final_price": "$38.99",
+      "formatted_original_price": "$59.99",
+      "discount_pct": 35,
+      "active_discounts": [
+       {
+        "discount_amount": "2100",
+        "discount_description": "#discount_desc_preset_special",
+        "discount_end_date": 1799085600
+       }
+      ],
+      "user_can_purchase_as_gift": true,
+      "hide_discount_pct_for_compliance": false,
+      "included_game_count": 1,
+      "must_purchase_as_set": false,
+      "package_group": "default",
+      "is_edition": true,
+      "price_cannot_be_displayed_as_discount": false
+     },
+     {
+      "packageid": 1010505,
+      "purchase_option_name": "ELDEN RING Shadow of the Erdtree Edition",
+      "final_price_in_cents": "7999",
+      "formatted_final_price": "$79.99",
+      "user_can_purchase_as_gift": true,
+      "hide_discount_pct_for_compliance": false,
+      "included_game_count": 1,
+      "must_purchase_as_set": false,
+      "package_group": "default",
+      "is_edition": true,
+      "price_cannot_be_displayed_as_discount": false
+     },
+     {
+      "packageid": 1010506,
+      "purchase_option_name": "ELDEN RING Shadow of the Erdtree Deluxe Edition",
+      "final_price_in_cents": "9999",
+      "formatted_final_price": "$99.99",
+      "user_can_purchase_as_gift": true,
+      "hide_discount_pct_for_compliance": false,
+      "included_game_count": 1,
+      "must_purchase_as_set": false,
+      "package_group": "default",
+      "is_edition": true,
+      "price_cannot_be_displayed_as_discount": false
+     }
+    ],
+    "package_groups": [
+     {
+      "name": "default"
+     },
+     {
+      "name": "subscriptions",
+      "display_type": 1
+     }
+    ]
+   },
+   {
+    "item_type": 0,
+    "id": 9000001,
+    "success": 1,
+    "visible": true,
+    "name": "Example Rails",
+    "store_url_path": "app/9000001/Example Rails",
+    "store_url_slug": "Example Rails",
+    "appid": 9000001,
+    "type": 0,
+    "is_early_access": true,
+    "categories": {
+     "supported_player_categoryids": [
+      2,
+      1,
+      9,
+      38
+     ],
+     "feature_categoryids": [
+      22,
+      23,
+      62
+     ],
+     "controller_categoryids": [
+      28
+     ]
+    },
+    "release": {
+     "steam_release_date": 1830240000,
+     "is_coming_soon": true,
+     "coming_soon_display": "date_year",
+     "is_early_access": true
+    },
+    "is_coming_soon": true
+   },
+   {
+    "item_type": 0,
+    "id": 730,
+    "success": 1,
+    "visible": true,
+    "name": "Counter-Strike 2",
+    "store_url_path": "app/730/CounterStrike_2",
+    "store_url_slug": "CounterStrike_2",
+    "appid": 730,
+    "type": 0,
+    "is_free": true,
+    "related_items": {
+     "provides_engine_appid": [
+      730
+     ]
+    },
+    "content_descriptorids": [
+     2,
+     5
+    ],
+    "categories": {
+     "supported_player_categoryids": [
+      1,
+      27
+     ],
+     "feature_categoryids": [
+      29,
+      30,
+      51,
+      35,
+      64,
+      66,
+      67,
+      68,
+      69,
+      70,
+      74,
+      8,
+      15,
+      41,
+      42,
+      43,
+      63
+     ]
+    },
+    "release": {
+     "steam_release_date": 1345568400
+    },
+    "purchase_options": [
+     {
+      "packageid": 54029,
+      "purchase_option_name": "Prime Status Upgrade",
+      "final_price_in_cents": "1499",
+      "formatted_final_price": "$14.99",
+      "user_can_purchase_as_gift": false,
+      "hide_discount_pct_for_compliance": false,
+      "included_game_count": 1,
+      "must_purchase_as_set": false,
+      "package_group": "default",
+      "price_cannot_be_displayed_as_discount": false
+     }
+    ],
+    "package_groups": [
+     {
+      "name": "default"
+     },
+     {
+      "name": "subscriptions",
+      "display_type": 1
+     }
+    ]
+   },
+   {
+    "item_type": 0,
+    "id": 2778580,
+    "success": 1,
+    "visible": true,
+    "name": "ELDEN RING Shadow of the Erdtree",
+    "store_url_path": "app/2778580/ELDEN_RING_Shadow_of_the_Erdtree",
+    "store_url_slug": "ELDEN_RING_Shadow_of_the_Erdtree",
+    "appid": 2778580,
+    "type": 4,
+    "related_items": {
+     "parent_appid": 1245620
+    },
+    "categories": {
+     "supported_player_categoryids": [
+      2,
+      1,
+      49,
+      36,
+      9,
+      38
+     ],
+     "feature_categoryids": [
+      22,
+      29,
+      23,
+      62
+     ],
+     "controller_categoryids": [
+      28
+     ]
+    },
+    "release": {
+     "steam_release_date": 1718920817
+    },
+    "best_purchase_option": {
+     "packageid": 1010513,
+     "purchase_option_name": "ELDEN RING Shadow of the Erdtree",
+     "final_price_in_cents": "3999",
+     "formatted_final_price": "$39.99",
+     "user_can_purchase_as_gift": true,
+     "hide_discount_pct_for_compliance": false,
+     "included_game_count": 0,
+     "must_purchase_as_set": false,
+     "package_group": "default",
+     "price_cannot_be_displayed_as_discount": false
+    },
+    "purchase_options": [
+     {
+      "packageid": 1010513,
+      "purchase_option_name": "ELDEN RING Shadow of the Erdtree",
+      "final_price_in_cents": "3999",
+      "formatted_final_price": "$39.99",
+      "user_can_purchase_as_gift": true,
+      "hide_discount_pct_for_compliance": false,
+      "included_game_count": 0,
+      "must_purchase_as_set": false,
+      "package_group": "default",
+      "price_cannot_be_displayed_as_discount": false
+     },
+     {
+      "packageid": 1010505,
+      "purchase_option_name": "ELDEN RING Shadow of the Erdtree Edition",
+      "final_price_in_cents": "7999",
+      "formatted_final_price": "$79.99",
+      "user_can_purchase_as_gift": true,
+      "hide_discount_pct_for_compliance": false,
+      "included_game_count": 1,
+      "must_purchase_as_set": false,
+      "package_group": "default",
+      "price_cannot_be_displayed_as_discount": false
+     },
+     {
+      "packageid": 1010506,
+      "purchase_option_name": "ELDEN RING Shadow of the Erdtree Deluxe Edition",
+      "final_price_in_cents": "9999",
+      "formatted_final_price": "$99.99",
+      "user_can_purchase_as_gift": true,
+      "hide_discount_pct_for_compliance": false,
+      "included_game_count": 1,
+      "must_purchase_as_set": false,
+      "package_group": "default",
+      "price_cannot_be_displayed_as_discount": false
+     }
+    ],
+    "package_groups": [
+     {
+      "name": "default"
+     },
+     {
+      "name": "subscriptions",
+      "display_type": 1
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}{{ t('alerts.title') }}{% endblock %}
+{% block sky %}<h1>{{ t('alerts.title') }}</h1>{% endblock %}
+{% block body %}
+{% if not ready %}<p class="note">{{ t('alerts.not_set_up') }} <a href="/settings#alerts">{{ t('game.alerts_link') }}</a></p>{% endif %}
+{% if not found %}<p>{{ t('alerts.empty') }}</p>{% endif %}
+<ul class="told">{% for a in found %}<li>
+  <span class="hint">{{ ago(a.at) }}</span>
+  <p><strong>{{ t('alert.title.' ~ a.kind, title=a.title) }}</strong><br>{{ a.price if a.price.minor else t('alert.free') }}. <a href="/games/{{ a.game_id }}" aria-label="{{ t('alerts.open', title=a.title) }}">{{ t('alert.to_page') }}</a></p>
+  <p class="hint">{% if a.state == 'told' %}{% for s in a.sent %}{{ t('delivery.' ~ s.state, channel=t('channel.' ~ s.channel)) }}{% if s.state in ('failed', 'ready') and s.error %} {{ t('send.' ~ s.error, channel=t('channel.' ~ s.channel)) }}{% endif %} {% endfor %}{% elif a.state == 'pending' %}{{ t('alerts.waiting' if a.urgent else 'alerts.waiting_digest') }}{% else %}{{ t('alerts.' ~ a.state) }}{% endif %}</p>
+</li>{% endfor %}</ul>
+{% endblock %}

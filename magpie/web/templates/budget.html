@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}{% import "_bought.html" as b_ with context %}
+{% block title %}{{ t('nav.budget') }}{% endblock %}
+{% block sky %}<h1>{% if this.amount %}{{ b_.left(this) }}{% else %}{{ t('nav.budget') }}{% endif %}</h1>{% endblock %}
+{% macro entries(rows) %}<ul class="rows">{% for p in rows %}<li><span><strong>{% if p.game_id %}<a href="/games/{{ p.game_id }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</strong> <span class="hint">{{ money(p.minor, p.currency) }}{% if p.store %} {{ t('watch.at', store=p.store) }}{% endif %}, {{ day(p.bought_at) }}</span></span>
+<form method="post" action="/budget/undo"><button class="quiet" name="purchase" value="{{ p.id }}" aria-label="{{ t('buy.remove') }}: {{ p.title }}">{{ t('buy.remove') }}</button></form></li>{% endfor %}</ul>{% endmacro %}
+{% macro total(s) %}{{ t('budget.spent_of' if s.amount else 'budget.spent', spent=s.spent, amount=s.amount) }}{% for o in s.other %} {{ t('budget.other', amount=o) }}{% endfor %}{% endmacro %}
+{% block body %}
+{% if just %}<section class="note said" role="status"><p>{{ t('buy.logged_moved' if just.moved else 'buy.logged', title=just.title, price=money(just.minor, just.currency)) }}</p>
+<div class="acts"><form method="post" action="/budget/undo"><button class="quiet" name="purchase" value="{{ just.id }}">{{ t('say.undo') }}</button></form></div></section>{% endif %}
+<section class="purse">
+  {% if this.amount %}<svg class="feather wide-feather" viewBox="0 0 306 36" aria-hidden="true"><use class="empty" href="#barbs"/><svg width="{{ 306 * [this.left.minor, 0]|max // [this.amount.minor, 1]|max }}" height="36"><use class="full" href="#barbs"/></svg><path class="quill" d="M2 18H290"/></svg>{% else %}<p>{{ t('budget.intro') }}</p>{% endif %}
+  {% if this.amount or bought %}<p>{{ total(this) }}</p>{% endif %}
+  <form method="post" action="/budget" class="pair"><label for="amount">{{ t('budget.amount') }}</label><input id="amount" name="amount" inputmode="decimal" autocomplete="off" value="{{ typed if typed else (this.amount or '') }}"{% if problem %} aria-invalid="true"{% endif %}><button{% if this.amount %} class="quiet"{% endif %}>{{ t('watch.save') }}</button></form>
+  {{ m.problem(problem) }}<p class="hint">{{ t('budget.amount_hint') }}</p>
+</section>
+{% if this.amount %}<section><h2>{{ t('plan.title') }}</h2>
+{% if plan and plan.items %}<p>{{ t('plan.total', n=plan.items|length, total=plan.total, left=plan.left_after) }}</p>
+<ul class="picks plan">{% for i in plan.items %}<li class="pick">{{ m.cover(i.w.game) }}<div class="tell"><h3><a href="/games/{{ i.w.game.id }}">{{ i.w.game.title }}</a></h3>
+  <p>{{ t(i.v.score.reason[0], **i.v.score.reason[1]) }}</p><p class="hint">{{ t('plan.pick' if i.pick else 'plan.high' if i.w.priority == 1 else 'plan.watched') }}{% if i.v.fit %} {{ t('plan.fit', n=i.v.fit.percent) }}{% endif %}</p>
+  {% if i.alike %}<p class="hint">{{ t('similar.note', n=i.alike|length, some=i.alike[:3]|join(', ')) }}</p>{% endif %}</div>
+  <div class="do">{{ m.price(i.w) }}{{ m.badge(i.v) }}<p><a href="{{ i.w.best.link }}" rel="noreferrer">{{ t('game.go', store=i.w.best.store) }}</a></p></div>
+  <div class="acts">{{ b_.bought(i.w) }}</div></li>{% endfor %}</ul>
+{% if plan.missed %}<p>{{ t('plan.' ~ plan.why_missed, title=plan.missed.w.game.title, price=plan.missed.w.best.price) }}</p>{% endif %}
+<details><summary>{{ t('plan.how') }}</summary><p class="hint">{{ t('plan.how_note') }}</p></details>
+{% elif plan and plan.missed %}<p>{{ t('plan.too_dear', title=plan.missed.w.game.title, price=plan.missed.w.best.price) }}</p>
+{% elif plan %}<p>{{ t('plan.nothing') }}</p>{% else %}<p>{{ t('plan.no_room') }}</p>{% endif %}
+{% include "_prices.html" %}</section>{% endif %}
+<section><h2>{{ t('buy.this_month') }}</h2>{% if bought %}{{ entries(bought) }}{% else %}<p>{{ t('buy.none') }}</p>{% endif %}
+<details{% if buy_problem %} open{% endif %} id="other"><summary>{{ t('buy.other') }}</summary>{{ m.problem(buy_problem) }}
+<form class="buy" method="post" action="/budget/bought">{% if typed_buy and typed_buy.game_id %}<input type="hidden" name="game_id" value="{{ typed_buy.game_id }}">{% endif %}<div><label for="title">{{ t('buy.title') }}</label><input id="title" name="title" required maxlength="120" autocomplete="off" value="{{ typed_buy.title if typed_buy }}"></div>{{ b_.fields('', typed_buy.paid if typed_buy else '', typed_buy.store if typed_buy else 'Steam', typed_buy.on if typed_buy else '') }}<div><button>{{ t('buy.log') }}</button></div></form></details></section>
+{% if earlier %}<section><h2>{{ t('buy.earlier') }}</h2>{% for s, rows in earlier %}<details><summary>{{ month(s.month) }}. {{ total(s) }}</summary>{{ entries(rows) }}</details>{% endfor %}</section>{% endif %}
+{% endblock %}

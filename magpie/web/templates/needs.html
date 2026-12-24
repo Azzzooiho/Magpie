@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}{{ t('needs.title') }}{% endblock %}
+{% block sky %}<h1>{{ t('needs.title') }}</h1>{% endblock %}
+{% block body %}
+{% if not issues %}<p>{{ t('needs.empty') }}</p>{% else %}
+<p>{{ t('needs.intro') }}</p>
+<ul class="rows">
+{% for g in issues %}<li>
+  <div><strong>{{ g.title }}</strong><p class="hint">{{ t('needs.' ~ g.reason) }}</p></div>
+  <form method="post" action="/needs-a-look"><input type="hidden" name="game_id" value="{{ g.id }}">
+    <label for="k{{ g.id }}">{{ t('needs.question') }}</label>
+    <select id="k{{ g.id }}" name="kind"><option value="leave">{{ t('needs.leave') }}</option>{% for c in choices %}<option value="{{ c }}">{{ t('kind.' ~ c) }}</option>{% endfor %}</select>
+    <button class="quiet">{{ t('needs.save') }}</button></form>
+</li>{% endfor %}
+</ul>{% endif %}
+{% endblock %}
