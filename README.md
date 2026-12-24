@@ -7,10 +7,31 @@ It runs on your own server. Prices from Steam and [CheapShark](https://www.cheap
 
 ## Install on Debian 12 or later
 
-You need a [Steam Web API key](https://steamcommunity.com/dev/apikey). From your copy of this project:
+You need a [Steam Web API key](https://steamcommunity.com/dev/apikey). Run these as root (`sudo -i`).
+
+**1. Let the server read this private repository.** Make a key for it:
 
 ```bash
-sudo ./scripts/install.sh
+apt-get install -y git openssh-client
+```
+
+```bash
+mkdir -p -m 700 /root/.ssh && ssh-keygen -t ed25519 -N "" -C magpie-server -f /root/.ssh/magpie && cat /root/.ssh/magpie.pub
+```
+
+Copy the line starting with `ssh-ed25519` into the repository's Settings > Deploy keys > Add deploy key.
+Leave "Allow write access" off.
+
+**2. Download it:**
+
+```bash
+git clone -c core.sshCommand="ssh -i /root/.ssh/magpie -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" git@github.com:Azzzooiho/Magpie.git /root/Magpie
+```
+
+**3. Install it:**
+
+```bash
+/root/Magpie/scripts/install.sh
 ```
 
 Add your key after `STEAM_API_KEY=`:
