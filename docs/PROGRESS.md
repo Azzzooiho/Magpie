@@ -9,6 +9,7 @@
   game pages with prices by store and a chart, per-game choices, Night nest style.
 - **3. Sniping:** taste profile with corrections and favourites, deal score with its reasons, alerts through
   Discord and ntfy, quiet hours, daily limit, grouping, daily digest, "Recent alerts" page.
+- **Early from milestone 7, at the owner's request:** one-command install, `magpie-uninstall`, default port 6247.
 
 ## Measured in milestone 3 (development machine, 6 watched games)
 - Memory: 60-66 MB idle after a start, 76 MB after browsing, 101 MB at the highest moment.
